@@ -1,0 +1,3379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>NES:Blocks</title>
+<script>
+/* Apply the saved theme and language before first paint so there is no flash. */
+try { var __nfst = JSON.parse(localStorage.getItem('nes_blocks_settings') || '{}'); if (__nfst.theme === 'dark') document.documentElement.classList.add('dark'); if (__nfst.lang === 'my') document.documentElement.lang = 'my'; } catch (e) {}
+</script>
+<meta name="description" content="NES:Blocks: a Block Blast style puzzle game. Drag pieces onto the board, clear full rows and columns, beat 500 levels. All on your device.">
+<link rel="icon" type="image/png" href="logo-orange-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Noto+Sans+Myanmar:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --orange: #f97316;
+  --orange-dark: #c2410c;
+  --orange-deep: #9a3412;
+  --orange-soft: #ffedd5;
+  --orange-ring: rgba(249, 115, 22, 0.22);
+  --red: #dc2626;
+  --red-dark: #991b1b;
+  --red-soft: #fef2f2;
+  --amber: #b45309;
+  --amber-soft: #fef3c7;
+  --blue: #1d4ed8;
+  --blue-soft: #dbeafe;
+  --bg: #faf7f5;
+  --surface: #ffffff;
+  --surface-2: #f3efec;
+  --surface-3: #eae3de;
+  --ink: #201613;
+  --muted: #756660;
+  --line: #e9e2dd;
+  --line-strong: #d8cfc8;
+  --shadow-sm: 0 1px 2px rgba(32, 22, 19, 0.06);
+  --shadow: 0 1px 2px rgba(32, 22, 19, 0.05), 0 1px 3px rgba(32, 22, 19, 0.05);
+  --shadow-lg: 0 12px 32px rgba(32, 22, 19, 0.14), 0 2px 8px rgba(32, 22, 19, 0.08);
+  --radius-lg: 20px;
+  --radius: 16px;
+  --radius-md: 12px;
+  --radius-sm: 8px;
+  --header-h: 64px;
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Myanmar", sans-serif;
+  --font-head: "Space Grotesk", "Inter", system-ui, "Noto Sans Myanmar", sans-serif;
+}
+html.dark {
+  --orange: #fb923c;
+  --orange-dark: #f97316;
+  --orange-deep: #fdba74;
+  --orange-soft: rgba(249, 115, 22, 0.2);
+  --orange-ring: rgba(251, 146, 60, 0.3);
+  --red: #f87171;
+  --red-dark: #ef4444;
+  --red-soft: rgba(220, 38, 38, 0.2);
+  --amber: #fbbf24;
+  --amber-soft: rgba(217, 119, 6, 0.22);
+  --blue: #93c5fd;
+  --blue-soft: rgba(29, 78, 216, 0.25);
+  --bg: #141010;
+  --surface: #1e1815;
+  --surface-2: #28211d;
+  --surface-3: #332a24;
+  --ink: #f4ede8;
+  --muted: #a3988f;
+  --line: #312720;
+  --line-strong: #483a30;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  font-family: var(--font-ui);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.55;
+  min-height: 100vh;
+}
+h1, h2, h3, .display { font-family: var(--font-head); letter-spacing: -0.01em; }
+a { color: var(--orange-dark); }
+html.dark a { color: var(--orange); }
+button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+input, select, textarea { font: inherit; color: inherit; }
+img, svg { display: block; }
+:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 4px; }
+.hidden { display: none !important; }
+
+/* ---------- Loading screen ---------- */
+#bootLoader {
+  position: fixed; inset: 0; z-index: 200;
+  background: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  transition: opacity 0.4s ease, visibility 0.4s ease;
+}
+#bootLoader.boot-done { opacity: 0; visibility: hidden; pointer-events: none; }
+.boot-inner { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 24px; text-align: center; }
+.boot-logo { width: 84px; height: 84px; object-fit: contain; }
+.boot-name { font-family: var(--font-head); font-size: 26px; font-weight: 700; letter-spacing: -0.01em; }
+.boot-bar { width: 200px; }
+.track { height: 6px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.track > i { display: block; height: 100%; width: 0; background: var(--orange); border-radius: 999px; transition: width 0.3s ease; }
+
+/* ---------- Maintenance screen ---------- */
+.maintenance {
+  position: fixed; inset: 0; z-index: 300;
+  background: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+}
+.maintenance-inner { max-width: 420px; padding: 24px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.maintenance-logo { width: 72px; height: 72px; object-fit: contain; }
+.maintenance-inner h1 { font-size: 24px; }
+.maintenance-inner p { color: var(--muted); }
+
+/* ---------- Header ---------- */
+.site-header {
+  position: sticky; top: 0; z-index: 50;
+  height: var(--header-h);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.header-inner {
+  max-width: 1080px; margin: 0 auto; height: 100%;
+  padding: 0 16px; display: flex; align-items: center; gap: 12px;
+}
+.brand { display: flex; align-items: center; gap: 11px; text-decoration: none; color: var(--ink); min-width: 0; }
+.brand-tile {
+  width: 42px; height: 42px; flex-shrink: 0; border-radius: 12px;
+  background: #fff; border: 1px solid var(--line);
+  display: grid; place-items: center; overflow: hidden;
+  box-shadow: var(--shadow);
+}
+.brand-tile img { width: 32px; height: 32px; object-fit: contain; }
+.brand-icon { width: 28px; height: 28px; flex-shrink: 0; display: grid; place-items: center; color: var(--orange); }
+.brand-icon svg { width: 24px; height: 24px; }
+.brand-name { font-family: var(--font-head); font-weight: 700; font-size: 19px; line-height: 1.1; white-space: nowrap; }
+.brand-tag { font-size: 12px; color: var(--muted); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.header-spacer { flex: 1; }
+.icon-btn {
+  width: 40px; height: 40px; border-radius: var(--radius-md); flex-shrink: 0;
+  display: inline-grid; place-items: center;
+  border: 1px solid transparent; background: transparent; color: var(--muted);
+  transition: background 0.15s ease, transform 0.1s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.icon-btn:hover { background: var(--surface-2); color: var(--ink); border-color: var(--line); }
+.icon-btn:active { transform: scale(0.92); }
+.icon-btn svg { width: 19px; height: 19px; }
+
+/* ---------- Layout ---------- */
+.page { max-width: 1080px; margin: 0 auto; padding: 24px 16px 96px; }
+.view { display: none; }
+.view.active { display: block; animation: viewIn 0.22s ease; }
+@keyframes viewIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.view-head { margin-bottom: 20px; }
+.view-head h1 { font-size: 26px; font-weight: 700; }
+.view-head p { color: var(--muted); margin-top: 4px; max-width: 560px; }
+.section { margin-top: 32px; }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.section-head h2 { font-size: 18px; font-weight: 700; }
+.section-head a, .section-head .link-btn { font-size: 14px; font-weight: 600; text-decoration: none; }
+.hairline { height: 1px; background: var(--line); margin: 20px 0; }
+
+/* ---------- Shared components ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: var(--orange); color: #fff;
+  font-weight: 600; font-size: 15px;
+  padding: 11px 18px; border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+  text-decoration: none; white-space: nowrap;
+}
+.btn:hover { background: var(--orange-dark); }
+.btn:active { transform: scale(0.97); }
+.btn svg { width: 17px; height: 17px; flex-shrink: 0; }
+.btn.ghost { background: var(--surface); color: var(--ink); border-color: var(--line-strong); box-shadow: var(--shadow-sm); }
+.btn.ghost:hover { background: var(--surface-2); }
+.btn.danger { background: var(--red); }
+.btn.danger:hover { background: var(--red-dark); }
+.btn.small { padding: 8px 13px; font-size: 14px; }
+.btn.block { width: 100%; }
+.btn:disabled { opacity: 0.55; cursor: default; }
+.btn:disabled:active { transform: none; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+.modal-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: 24px;
+  width: 100%; max-width: 520px; max-height: 86vh; overflow-y: auto;
+}
+.input, .select, textarea.input {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  padding: 11px 13px;
+  font-size: 15px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.input:focus, .select:focus, textarea.input:focus {
+  outline: none; border-color: var(--orange);
+  box-shadow: 0 0 0 3px var(--orange-ring);
+}
+textarea.input { resize: vertical; min-height: 76px; }
+.field { margin-bottom: 16px; }
+.field label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+.field .hint { font-size: 13px; color: var(--muted); margin-top: 5px; font-weight: 400; }
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12.5px; font-weight: 600; line-height: 1;
+  padding: 5px 9px; border-radius: 999px;
+  background: var(--surface-2); color: var(--muted);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+.badge.green { background: var(--orange-soft); color: var(--orange-deep); border-color: transparent; }
+html.dark .badge.green { color: var(--orange); }
+.badge.red { background: var(--red-soft); color: var(--red-dark); border-color: transparent; }
+html.dark .badge.red { color: var(--red); }
+.badge.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.badge.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.row:last-child { border-bottom: none; }
+.row .row-main { flex: 1; min-width: 0; }
+.row .row-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .row-sub { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .row-value { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.row-value.out { color: var(--red); }
+.row-value.in { color: var(--orange-dark); }
+.row-value.sav { color: var(--amber); }
+html.dark .row-value.in { color: var(--orange); }
+.seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 3px; gap: 2px; }
+.seg button {
+  padding: 6px 12px; border-radius: 9px;
+  font-size: 13.5px; font-weight: 600; color: var(--muted);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.seg button.on { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
+.toolbar-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.toolbar-row .spacer { flex: 1; }
+.empty {
+  padding: 36px 20px; text-align: center; color: var(--muted);
+  border: 1px dashed var(--line-strong); border-radius: var(--radius);
+  background: var(--surface);
+}
+.empty h3 { color: var(--ink); font-size: 17px; margin-bottom: 6px; }
+.empty p { max-width: 420px; margin: 0 auto 16px; }
+.placeholder { color: var(--muted); }
+.muted { color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* ---------- Game hero: current level ---------- */
+.hero { margin-bottom: 24px; }
+.game-hero {
+  background: linear-gradient(135deg, #fb923c 0%, #f97316 45%, #ea580c 100%);
+  color: #fff;
+  border-radius: 18px;
+  padding: 20px 22px;
+  box-shadow: var(--shadow);
+  position: relative; overflow: hidden;
+  max-width: 560px; margin: 0 auto;
+}
+.game-hero::after {
+  content: ''; position: absolute; right: -60px; top: -60px; width: 180px; height: 180px;
+  border-radius: 50%; background: rgba(255,255,255,0.10); pointer-events: none;
+}
+.game-hero .hero-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.85; }
+.game-hero h2 { font-size: 26px; margin-top: 4px; }
+.game-hero .hero-target { font-size: 15px; opacity: 0.95; margin-top: 4px; }
+.game-hero .hero-target b { font-weight: 700; }
+.game-hero .hero-actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; position: relative; z-index: 1; }
+.game-hero .btn { background: #fff; color: #c2410c; border-color: transparent; }
+.game-hero .btn.ghost { background: rgba(255,255,255,0.16); color: #fff; border-color: rgba(255,255,255,0.4); }
+.game-hero .btn.ghost:hover { background: rgba(255,255,255,0.28); }
+
+/* ---------- Board ---------- */
+.board-wrap { max-width: 460px; margin: 0 auto; }
+.board-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.board-head .board-size { font-size: 13px; font-weight: 700; color: var(--muted); }
+.score-row { display: flex; gap: 10px; margin-bottom: 12px; }
+.score-box { flex: 1; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 10px 12px; text-align: center; }
+.score-box .sb-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+.score-box .sb-value { font-family: var(--font-head); font-size: 20px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.target-bar { margin: 0 0 14px; }
+.target-bar .tb-top { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+.target-bar .tb-top b { color: var(--ink); }
+.board {
+  --n: 8;
+  --cell-empty: #e9e2dd;
+  --cell-line: #f3efec;
+  --cell-bg: #fff;
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  gap: 3px;
+  background: var(--cell-bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 8px;
+  aspect-ratio: 1;
+  box-shadow: var(--shadow);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.board .cell {
+  border-radius: 5px;
+  background: var(--cell-empty);
+  transition: background 0.12s ease, transform 0.12s ease;
+}
+.board .cell.filled { background: var(--p1); }
+.board .cell.filled.c1 { background: var(--p1); }
+.board .cell.filled.c2 { background: var(--p2); }
+.board .cell.filled.c3 { background: var(--p3); }
+.board .cell.filled.c4 { background: var(--p4); }
+.board .cell.filled.c5 { background: var(--p5); }
+.board .cell.ghost { background: var(--orange-soft); outline: 2px dashed var(--orange); outline-offset: -2px; }
+.board .cell.ghost.bad { background: var(--red-soft); outline-color: var(--red); }
+.board .cell.clearing { animation: cellClear 0.35s ease forwards; }
+@keyframes cellClear {
+  0% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.12); opacity: 0.9; }
+  100% { transform: scale(0.2); opacity: 0; }
+}
+.board .cell.pop { animation: cellPop 0.18s ease; }
+@keyframes cellPop { 0% { transform: scale(0.6); } 70% { transform: scale(1.08); } 100% { transform: scale(1); } }
+/* Piece colors live on <html> so the board, the tray and the drag ghost
+   (which are not inside each other) all share one set. The board theme
+   sets them through data-board-theme, set by Game.applyTheme(). */
+:root { --p1: #f97316; --p2: #f59e0b; --p3: #ef4444; --p4: #8b5cf6; --p5: #06b6d4; }
+html[data-board-theme="dark"] { --p1: #fb923c; --p2: #facc15; --p3: #f87171; --p4: #a78bfa; --p5: #22d3ee; }
+html[data-board-theme="forest"] { --p1: #16a34a; --p2: #65a30d; --p3: #0d9488; --p4: #ca8a04; --p5: #15803d; }
+html[data-board-theme="ocean"] { --p1: #0284c7; --p2: #06b6d4; --p3: #2563eb; --p4: #7c3aed; --p5: #0ea5e9; }
+html[data-board-theme="sunset"] { --p1: #ea580c; --p2: #dc2626; --p3: #f59e0b; --p4: #db2777; --p5: #b45309; }
+html[data-board-theme="christmas"] { --p1: #dc2626; --p2: #16a34a; --p3: #f59e0b; --p4: #991b1b; --p5: #15803d; }
+html[data-board-theme="mint"] { --p1: #10b981; --p2: #14b8a6; --p3: #84cc16; --p4: #06b6d4; --p5: #059669; }
+html[data-board-theme="peach"] { --p1: #fb923c; --p2: #f472b6; --p3: #f59e0b; --p4: #e11d48; --p5: #ea580c; }
+html[data-board-theme="sky"] { --p1: #38bdf8; --p2: #2563eb; --p3: #06b6d4; --p4: #818cf8; --p5: #0ea5e9; }
+html[data-board-theme="rose"] { --p1: #f472b6; --p2: #e11d48; --p3: #fb7185; --p4: #a855f7; --p5: #db2777; }
+/* Board themes: the theme sets the board surface and the five piece colors. */
+.board[data-theme="dark"] { --cell-empty: #2a2723; --cell-bg: #1e1a17; }
+html.dark .board[data-theme="classic"] { --cell-empty: #332a24; --cell-bg: #1e1815; }
+.board[data-theme="forest"] { --cell-empty: #d8e8d5; --cell-bg: #eef6ec; }
+html.dark .board[data-theme="forest"] { --cell-empty: #243528; --cell-bg: #161f1a; }
+.board[data-theme="ocean"] { --cell-empty: #d5e5f2; --cell-bg: #eef5fb; }
+html.dark .board[data-theme="ocean"] { --cell-empty: #223140; --cell-bg: #151c26; }
+.board[data-theme="sunset"] { --cell-empty: #fbe3d3; --cell-bg: #fdf1e7; }
+html.dark .board[data-theme="sunset"] { --cell-empty: #3d2a22; --cell-bg: #241a15; }
+.board[data-theme="christmas"] { --cell-empty: #f3dcdc; --cell-bg: #fbf0f0; }
+html.dark .board[data-theme="christmas"] { --cell-empty: #3a2323; --cell-bg: #211515; }
+.board[data-theme="mint"] { --cell-empty: #d3efe4; --cell-bg: #eefaf5; }
+html.dark .board[data-theme="mint"] { --cell-empty: #223830; --cell-bg: #141f1a; }
+.board[data-theme="peach"] { --cell-empty: #fbe4d8; --cell-bg: #fdf3ec; }
+html.dark .board[data-theme="peach"] { --cell-empty: #3d2b23; --cell-bg: #241a15; }
+.board[data-theme="sky"] { --cell-empty: #d8e9fb; --cell-bg: #eff6fd; }
+html.dark .board[data-theme="sky"] { --cell-empty: #223242; --cell-bg: #151d27; }
+.board[data-theme="rose"] { --cell-empty: #f9dce8; --cell-bg: #fdf0f6; }
+html.dark .board[data-theme="rose"] { --cell-empty: #3d2432; --cell-bg: #241419; }
+
+/* ---------- Pieces tray ---------- */
+.tray {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+  margin-top: 16px; max-width: 460px; margin-left: auto; margin-right: auto;
+}
+.tray-slot {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md);
+  min-height: 84px; display: grid; place-items: center; padding: 10px;
+  touch-action: none;
+}
+.tray-slot.used { opacity: 0.35; }
+.piece { display: grid; gap: 2px; cursor: grab; touch-action: none; }
+.piece:active { cursor: grabbing; }
+.piece .pcell { width: 15px; height: 15px; border-radius: 3px; background: var(--p1); }
+.piece .pcell.c1 { background: var(--p1); }
+.piece .pcell.c2 { background: var(--p2); }
+.piece .pcell.c3 { background: var(--p3); }
+.piece .pcell.c4 { background: var(--p4); }
+.piece .pcell.c5 { background: var(--p5); }
+.piece .pcell.empty { background: transparent; }
+.piece.dragging { opacity: 0.35; }
+.drag-ghost {
+  position: fixed; z-index: 300; pointer-events: none;
+  display: grid; gap: 3px; opacity: 0.92;
+  transform: translate(-50%, -50%);
+}
+.drag-ghost .pcell { border-radius: 5px; background: var(--p1); }
+.drag-ghost .pcell.c1 { background: var(--p1); }
+.drag-ghost .pcell.c2 { background: var(--p2); }
+.drag-ghost .pcell.c3 { background: var(--p3); }
+.drag-ghost .pcell.c4 { background: var(--p4); }
+.drag-ghost .pcell.c5 { background: var(--p5); }
+.drag-ghost .pcell.empty { background: transparent; }
+.combo-badge {
+  position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%) scale(0.8);
+  z-index: 300; pointer-events: none;
+  font-family: var(--font-head); font-size: 34px; font-weight: 700; color: var(--orange-dark);
+  text-shadow: 0 2px 0 rgba(255,255,255,0.7);
+  opacity: 0; transition: opacity 0.15s ease, transform 0.15s ease;
+}
+html.dark .combo-badge { color: var(--orange); text-shadow: 0 2px 0 rgba(0,0,0,0.5); }
+.combo-badge.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+/* ---------- Level select ---------- */
+.level-group { margin-bottom: 22px; }
+.level-group h3 { font-size: 15px; margin-bottom: 10px; color: var(--muted); }
+.level-group h3 b { color: var(--ink); }
+.level-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.level-btn {
+  aspect-ratio: 1; border-radius: var(--radius-md); border: 1px solid var(--line);
+  background: var(--surface); display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1px; padding: 4px 2px; min-width: 0;
+}
+.level-btn .lv-num { font-family: var(--font-head); font-weight: 700; font-size: 16px; }
+.level-btn .lv-best { font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.level-btn.done { border-color: var(--orange); background: var(--orange-soft); }
+.level-btn.done .lv-num { color: var(--orange-dark); }
+html.dark .level-btn.done .lv-num { color: var(--orange); }
+.level-btn.current { border-color: var(--orange); box-shadow: 0 0 0 2px var(--orange-ring); }
+.level-btn.locked { opacity: 0.45; }
+.level-btn.locked .lv-num { color: var(--muted); }
+
+/* ---------- Board theme picker ---------- */
+.theme-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 12px; }
+.theme-pick {
+  display: flex; flex-direction: column; gap: 8px; align-items: stretch; text-align: left;
+  border: 1px solid var(--line); border-radius: var(--radius-md); padding: 12px;
+  background: var(--surface);
+}
+.theme-pick.on { border-color: var(--orange); background: var(--orange-soft); }
+.theme-pick.locked { opacity: 0.8; }
+.theme-swatch { display: block; height: 64px; border-radius: 10px; position: relative; overflow: hidden; }
+.theme-swatch .mini-board {
+  position: absolute; inset: 10px; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr); gap: 3px;
+}
+.theme-swatch .mini-board i { border-radius: 2px; background: rgba(255,255,255,0.35); }
+.theme-swatch .mini-board i.f { background: #fff; opacity: 0.95; }
+.theme-swatch .theme-lock {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  background: rgba(0,0,0,0.28); color: #fff;
+}
+.theme-swatch .theme-lock svg { width: 22px; height: 22px; }
+.theme-name { font-weight: 700; font-size: 14px; }
+.theme-note { font-size: 12.5px; color: var(--muted); }
+.theme-swatch[data-sw="classic"] { background: linear-gradient(135deg, #fff7ed, #ffedd5); }
+.theme-swatch[data-sw="dark"] { background: linear-gradient(135deg, #292524, #0c0a09); }
+.theme-swatch[data-sw="forest"] { background: linear-gradient(135deg, #dcfce7, #86efac); }
+.theme-swatch[data-sw="ocean"] { background: linear-gradient(135deg, #dbeafe, #7dd3fc); }
+.theme-swatch[data-sw="sunset"] { background: linear-gradient(135deg, #fed7aa, #f97316); }
+.theme-swatch[data-sw="christmas"] { background: linear-gradient(135deg, #fee2e2, #86efac); }
+.theme-swatch[data-sw="mint"] { background: linear-gradient(135deg, #d1fae5, #6ee7b7); }
+.theme-swatch[data-sw="peach"] { background: linear-gradient(135deg, #ffedd5, #fda4af); }
+.theme-swatch[data-sw="sky"] { background: linear-gradient(135deg, #e0f2fe, #7dd3fc); }
+.theme-swatch[data-sw="rose"] { background: linear-gradient(135deg, #fce7f3, #f9a8d4); }
+
+/* ---------- Rank, streak, daily ---------- */
+.rank-card { padding: 20px; }
+.rank-top { display: flex; align-items: center; gap: 12px; }
+.rank-ico { width: 48px; height: 48px; border-radius: 14px; background: var(--orange-soft); color: var(--orange-deep); display: grid; place-items: center; flex-shrink: 0; }
+html.dark .rank-ico { color: var(--orange); }
+.rank-ico svg { width: 26px; height: 26px; }
+.rank-name { font-family: var(--font-head); font-size: 20px; font-weight: 700; }
+.rank-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.streak-flame { color: var(--orange); display: inline-flex; align-items: center; gap: 4px; font-weight: 700; }
+.streak-flame svg { width: 18px; height: 18px; }
+.daily-card { padding: 20px; }
+.daily-card .daily-date { font-size: 13px; color: var(--muted); font-weight: 600; }
+.daily-card.done { border-color: var(--orange); }
+
+/* ---------- Tutorial overlay ---------- */
+.tut-overlay { position: fixed; inset: 0; z-index: 320; background: rgba(15, 20, 17, 0.55); display: flex; align-items: flex-end; justify-content: center; padding: 16px; }
+.tut-card { width: 100%; max-width: 520px; padding: 24px; }
+.tut-card h2 { font-size: 20px; margin-bottom: 8px; }
+.tut-card p { color: var(--muted); margin: 6px 0; }
+.tut-steps { display: flex; gap: 6px; margin: 14px 0 4px; }
+.tut-steps i { flex: 1; height: 4px; border-radius: 999px; background: var(--surface-3); }
+.tut-steps i.on { background: var(--orange); }
+
+/* ---------- Game modals ---------- */
+.game-modal { text-align: center; padding: 28px 24px; }
+.game-modal h2 { font-size: 24px; margin-bottom: 6px; }
+.game-modal .gm-score { font-family: var(--font-head); font-size: 40px; font-weight: 700; margin: 10px 0 2px; font-variant-numeric: tabular-nums; }
+.game-modal .gm-sub { color: var(--muted); font-size: 14px; }
+.game-modal .gm-xp { font-weight: 700; color: var(--orange-dark); margin-top: 8px; }
+html.dark .game-modal .gm-xp { color: var(--orange); }
+.game-modal .toolbar-row { justify-content: center; margin-top: 20px; }
+.play-top { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.play-top .spacer { flex: 1; }
+.sound-btn.on { color: var(--orange-dark); background: var(--orange-soft); }
+html.dark .sound-btn.on { color: var(--orange); }
+
+/* ---------- Patch Notes timeline ----------
+   One vertical hairline with a dot per version, newest first.
+   The newest entry carries a Latest tag and a filled dot. */
+.pn-timeline { position: relative; margin-top: 4px; padding-left: 28px; }
+.pn-timeline::before {
+  content: ''; position: absolute; left: 8px; top: 8px; bottom: 8px; width: 1px;
+  background: var(--line);
+}
+.pn-item { position: relative; padding: 0 0 24px; }
+.pn-item:last-child { padding-bottom: 4px; }
+.pn-dot {
+  position: absolute; left: -28px; top: 2px; width: 17px; height: 17px;
+  border-radius: 50%; background: var(--surface);
+  border: 2px solid var(--orange);
+}
+.pn-item.latest .pn-dot { background: var(--orange); box-shadow: 0 0 0 4px var(--orange-soft); }
+.pn-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.pn-ver { font-family: var(--font-head); font-size: 17px; font-weight: 700; }
+.pn-latest {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  color: #fff; background: var(--orange); border-radius: 999px; padding: 3px 8px;
+}
+.pn-date { font-size: 12.5px; color: var(--muted); }
+.pn-bullets { margin: 8px 0 0; padding: 0; list-style: none; }
+.pn-bullets li { position: relative; padding-left: 16px; font-size: 14px; line-height: 1.55; color: var(--ink); margin-top: 6px; }
+.pn-bullets li::before {
+  content: ''; position: absolute; left: 0; top: 8px; width: 6px; height: 6px;
+  border-radius: 50%; background: var(--orange);
+}
+
+/* ---------- Confetti (goal reached) ---------- */
+.confetti-piece { position: fixed; top: -12px; z-index: 400; width: 8px; height: 14px; pointer-events: none; animation: confettiFall 2.6s ease-in forwards; }
+@keyframes confettiFall {
+  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(105vh) rotate(720deg); opacity: 0.7; }
+}
+
+/* ---------- KPI cards ---------- */
+.kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.kpi { padding: 16px; }
+.kpi .kpi-label { font-size: 13px; color: var(--muted); font-weight: 600; }
+.kpi .kpi-value { font-family: var(--font-head); font-size: 22px; font-weight: 700; margin-top: 4px; letter-spacing: -0.01em; }
+.kpi .kpi-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.kpi .kpi-value.out { color: var(--red); }
+
+/* ---------- Add form ---------- */
+.form-card { padding: 20px; }
+.type-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 0; width: 100%; }
+.type-seg button { padding: 11px; font-size: 15px; }
+.amount-wrap { position: relative; }
+.amount-wrap .amount-input { font-family: var(--font-head); font-size: 26px; font-weight: 700; padding-right: 52px; }
+.amount-wrap .amount-cur { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); font-weight: 600; }
+.cat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.cat-pick {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 12px 4px 10px; border-radius: var(--radius-md);
+  border: 1px solid var(--line); background: var(--surface);
+  font-size: 12px; font-weight: 600; color: var(--muted);
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.cat-pick svg { width: 20px; height: 20px; }
+.cat-pick.on { border-color: var(--orange); background: var(--orange-soft); color: var(--orange-deep); }
+html.dark .cat-pick.on { color: var(--orange); }
+
+/* ---------- Footer ---------- */
+.site-footer { max-width: 1080px; margin: 0 auto; padding: 8px 16px 72px; color: var(--muted); font-size: 14px; }
+.version-line { font-weight: 600; color: var(--ink); }
+.credit-line { display: flex; align-items: center; gap: 9px; margin-top: 10px; color: var(--ink); font-weight: 600; }
+.credit-tile { width: 26px; height: 26px; border-radius: 7px; background: #fff; border: 1px solid var(--line); display: grid; place-items: center; overflow: hidden; flex-shrink: 0; }
+.credit-tile img { width: 20px; height: 20px; object-fit: contain; }
+.support-line { margin-top: 6px; }
+.footer-links { margin-top: 14px; line-height: 2; }
+.footer-links a { text-decoration: none; font-weight: 600; }
+
+/* ---------- Toasts, modals, terms gate ---------- */
+#toastWrap { position: fixed; left: 50%; transform: translateX(-50%); bottom: 24px; z-index: 400; display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(92vw, 460px); pointer-events: none; }
+.toast {
+  background: var(--ink); color: var(--bg);
+  padding: 11px 16px; border-radius: var(--radius-md);
+  font-size: 14px; font-weight: 500; box-shadow: var(--shadow-lg);
+  animation: toastIn 0.22s ease; max-width: 100%;
+}
+@keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.wn-backdrop, .modal-backdrop {
+  position: fixed; inset: 0; z-index: 350;
+  background: rgba(15, 20, 17, 0.5);
+  display: flex; align-items: flex-end; justify-content: center; padding: 16px;
+}
+.wn-card h2, .modal-card h2 { font-size: 20px; margin-bottom: 10px; }
+.wn-ver { font-weight: 700; margin-top: 12px; color: var(--orange-deep); }
+html.dark .wn-ver { color: var(--orange); }
+.wn-card ul, .modal-card ul { padding-left: 20px; }
+.wn-card li, .modal-card li { margin: 5px 0; }
+.terms-gate { position: fixed; inset: 0; z-index: 130; background: var(--bg); overflow-y: auto; display: flex; align-items: flex-start; justify-content: center; padding: 24px 16px; }
+.terms-gate-inner { width: 100%; max-width: 560px; margin: auto 0; }
+.terms-gate-card { padding: 28px 24px; }
+.terms-gate-logo { width: 56px; height: 56px; display: block; margin-bottom: 14px; }
+.terms-gate-logo img { width: 100%; height: 100%; object-fit: contain; }
+.terms-gate-intro { color: var(--muted); margin: 6px 0 14px; }
+.terms-gate-list { padding-left: 20px; margin-bottom: 16px; }
+.terms-gate-list li { margin: 6px 0; }
+.terms-gate-actions { margin-top: 20px; }
+.terms-doc h2 { font-size: 19px; margin: 22px 0 8px; }
+.terms-doc h2:first-child { margin-top: 0; }
+.terms-doc p, .terms-doc li { color: var(--muted); margin: 6px 0; }
+.terms-doc ul, .terms-doc ol { padding-left: 20px; }
+
+/* ---------- Bottom nav (all widths) ----------
+   One nav for every screen: the bar used to show only at 560px and below,
+   so iPad and desktop had no navigation at all. It now shows at every
+   width, centered at 640px, with the same 6 items and the raised Play
+   button. The bar stays fully opaque: a translucent background let page
+   text show through it in dark mode, so the blur and the 92% mix are gone. */
+.bottom-nav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  display: block;
+}
+.bottom-nav-inner { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: repeat(6, 1fr); }
+.bottom-nav a {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 9px 2px calc(9px + env(safe-area-inset-bottom));
+  font-size: 11px; font-weight: 600; color: var(--muted); text-decoration: none;
+  min-width: 0;
+}
+.bottom-nav a:hover { color: var(--ink); }
+.bottom-nav a span { white-space: nowrap; }
+.bottom-nav a svg { width: 21px; height: 21px; }
+.bottom-nav a.on { color: var(--orange-dark); }
+html.dark .bottom-nav a.on { color: var(--orange); }
+.bottom-nav .nav-add { color: var(--orange-dark); }
+.bottom-nav .nav-add .nav-add-ico {
+  width: 40px; height: 40px; margin-top: -20px; border-radius: 50%;
+  background: var(--orange); color: #fff;
+  display: grid; place-items: center;
+  border: 3px solid var(--surface);
+  box-shadow: var(--shadow);
+}
+.bottom-nav .nav-add .nav-add-ico svg { width: 20px; height: 20px; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 768px) {
+  .kpi-grid { grid-template-columns: 1fr 1fr; }
+  .kpi:last-child { grid-column: 1 / -1; }
+  .brand-tag { display: none; }
+  .level-grid { grid-template-columns: repeat(5, 1fr); }
+  .theme-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 560px) {
+  .page { padding-bottom: 110px; }
+  .row { padding: 12px 14px; }
+  .modal-card { padding: 20px; }
+  .wn-backdrop, .modal-backdrop { padding: 0; align-items: flex-end; }
+  .wn-card, .modal-card.sheet { border-radius: var(--radius-lg) var(--radius-lg) 0 0; max-height: 88vh; }
+  .level-grid { grid-template-columns: repeat(4, 1fr); }
+  .game-hero h2 { font-size: 22px; }
+}
+/* Six nav labels only fit at 375px with a smaller label size. */
+@media (max-width: 400px) {
+  .bottom-nav a { font-size: 10px; }
+  /* Phone header: tighten so the full "NES:Blocks" name fits at 375px. */
+  .header-inner { padding: 0 12px; gap: 8px; }
+  .brand { gap: 8px; }
+  .brand-tile { width: 36px; height: 36px; }
+  .brand-tile img { width: 28px; height: 28px; }
+  .brand-icon { width: 22px; height: 22px; }
+  .brand-icon svg { width: 20px; height: 20px; }
+  .brand-name { font-size: 17px; }
+  .site-header .seg button { padding: 6px 10px; }
+  .site-header .icon-btn { width: 36px; height: 36px; }
+}
+@media (min-width: 769px) {
+  .player-card-stats { grid-template-columns: repeat(4, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  .view.active { animation: none; }
+  .confetti-piece { display: none !important; }
+}
+
+/* ---------- Maintenance timer ---------- */
+.maintenance-timer { font-family: var(--font-head); font-size: 20px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.maintenance-timer.checking { font-size: 16px; color: var(--muted); }
+.lofi { margin-top: 10px; width: 100%; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: var(--surface); }
+.lofi-title { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 0 8px; }
+.lofi-row { display: flex; align-items: center; gap: 10px; }
+.lofi-btn { flex: 0 0 auto; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--orange); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.lofi-btn:active { transform: scale(0.94); }
+.lofi-track { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+
+/* ---------- View extras ---------- */
+.view-desc { color: var(--muted); margin: -8px 0 18px; max-width: 560px; }
+.back-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 14px; font-weight: 600; color: var(--muted);
+  margin-bottom: 10px; padding: 4px 0;
+}
+.back-btn svg { width: 16px; height: 16px; }
+.back-btn:hover { color: var(--ink); }
+.note { font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+.lbl { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+.lbl.mtop { margin-top: 16px; }
+
+/* ---------- Account ---------- */
+.account-card { padding: 20px; max-width: 560px; }
+.account-avatar {
+  width: 56px; height: 56px; border-radius: 50%;
+  background: var(--orange); color: #fff;
+  display: grid; place-items: center;
+  font-family: var(--font-head); font-size: 24px; font-weight: 700; flex-shrink: 0; overflow: hidden;
+}
+.account-avatar svg { width: 46px; height: 46px; }
+.account-head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.account-head h2 { font-size: 20px; }
+.auth-err { color: var(--red); font-size: 13.5px; font-weight: 600; margin-top: -8px; margin-bottom: 12px; }
+.player-card { padding: 20px; max-width: 680px; }
+.player-card-top { display: flex; align-items: center; gap: 14px; }
+.player-avatar { width: 64px; height: 64px; border-radius: 50%; background: var(--orange-soft); display: grid; place-items: center; flex-shrink: 0; overflow: hidden; }
+.player-avatar svg { width: 56px; height: 56px; }
+.player-card-top h2 { font-size: 20px; }
+.player-card-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 16px; }
+.player-stat { background: var(--surface-2); border-radius: var(--radius-md); padding: 10px 12px; }
+.player-stat .ps-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+.player-stat .ps-value { font-family: var(--font-head); font-weight: 700; font-size: 17px; margin-top: 2px; }
+.avatar-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+.avatar-pick {
+  aspect-ratio: 1; border-radius: var(--radius-md); border: 2px solid var(--line);
+  background: var(--surface); display: grid; place-items: center; cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.avatar-pick svg { width: 52px; height: 52px; }
+.avatar-pick.on { border-color: var(--orange); background: var(--orange-soft); }
+.avatar-pick .av-name { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+
+/* ---------- Settings rows ---------- */
+.set-card { padding: 20px; }
+.set-row { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+.set-row:last-child { border-bottom: none; }
+.set-row .set-main { flex: 1; min-width: 0; }
+.set-row .set-title { font-weight: 600; }
+.set-row .set-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.set-row .btn { flex-shrink: 0; }
+
+/* ---------- Contact and coffee ---------- */
+.contact-card, .coffee-form-card { padding: 20px; max-width: 560px; }
+.donate-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.donate-qr-card { padding: 20px; text-align: center; }
+.donate-qr { width: 100%; max-width: 300px; margin: 0 auto; border-radius: var(--radius-md); }
+.donate-qr-line { font-weight: 600; margin-top: 12px; }
+.donate-qr-name { color: var(--muted); font-size: 14px; margin-top: 2px; }
+.donate-shot-preview { margin-top: 12px; }
+.donate-shot-preview img { max-width: 100%; max-height: 220px; border-radius: var(--radius-md); border: 1px solid var(--line); }
+.coffee-list .row { padding: 12px 16px; }
+.coffee-thumb { width: 44px; height: 44px; border-radius: 9px; object-fit: cover; border: 1px solid var(--line); flex-shrink: 0; }
+.coffee-ico { width: 44px; height: 44px; border-radius: 9px; background: var(--orange-soft); color: var(--orange-deep); display: grid; place-items: center; flex-shrink: 0; }
+.coffee-ico svg { width: 22px; height: 22px; }
+html.dark .coffee-ico { color: var(--orange); }
+
+/* Brewing state: the cup fills with coffee while the screenshot saves. */
+.brew-cup-wrap { display: grid; place-items: center; padding: 12px 0 4px; }
+.brew-cup { width: 120px; height: 110px; }
+.brew-coffee { animation: brewFill 1.2s ease forwards; }
+@keyframes brewFill { from { transform: translateY(48px); } to { transform: translateY(0); } }
+.brew-steam { opacity: 0; animation: steamUp 1.6s ease-in-out infinite; }
+.brew-steam.s2 { animation-delay: 0.5s; }
+@keyframes steamUp { 0% { opacity: 0; transform: translateY(4px); } 40% { opacity: 0.9; } 100% { opacity: 0; transform: translateY(-6px); } }
+.brew-text { text-align: center; font-weight: 600; margin-top: 8px; }
+
+/* Thanks state: checkmark draws itself, circle pops, text slides up, shapes burst. */
+.thanks-burst { position: relative; height: 0; }
+.burst-dot, .burst-plus { position: absolute; left: 50%; top: 0; opacity: 0; animation: burstFly 1s ease-out forwards; }
+.burst-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); }
+.burst-plus { color: var(--amber); font-weight: 700; font-style: normal; }
+.burst-dot.b1 { animation-delay: 0.15s; --dx: -70px; --dy: -46px; }
+.burst-dot.b2 { animation-delay: 0.2s; --dx: 64px; --dy: -52px; background: var(--red); }
+.burst-dot.b3 { animation-delay: 0.25s; --dx: -46px; --dy: 30px; background: var(--amber); }
+.burst-dot.b4 { animation-delay: 0.3s; --dx: 52px; --dy: 26px; }
+.burst-dot.b5 { animation-delay: 0.35s; --dx: 0; --dy: -64px; background: var(--red); }
+.burst-dot.b6 { animation-delay: 0.4s; --dx: -84px; --dy: 4px; background: var(--amber); }
+.burst-plus.p1 { animation-delay: 0.2s; --dx: -58px; --dy: -60px; }
+.burst-plus.p2 { animation-delay: 0.28s; --dx: 70px; --dy: -20px; }
+.burst-plus.p3 { animation-delay: 0.32s; --dx: -70px; --dy: 44px; }
+.burst-plus.p4 { animation-delay: 0.38s; --dx: 56px; --dy: 48px; }
+@keyframes burstFly { from { opacity: 1; transform: translate(0, 0) scale(1); } to { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.4); } }
+.thanks-check { display: grid; place-items: center; padding: 8px 0 4px; }
+.thanks-check svg { width: 80px; height: 80px; }
+.thanks-circle { stroke-dasharray: 100; stroke-dashoffset: 100; animation: drawStroke 0.6s ease forwards, popIn 0.4s ease 0.1s; transform-origin: center; }
+.thanks-tick { stroke-dasharray: 100; stroke-dashoffset: 100; animation: drawStroke 0.45s ease 0.5s forwards; }
+@keyframes drawStroke { to { stroke-dashoffset: 0; } }
+@keyframes popIn { 0% { transform: scale(0.92); } 60% { transform: scale(1.05); } 100% { transform: scale(1); } }
+.thanks-title { text-align: center; font-size: 20px; margin-top: 6px; animation: riseIn 0.4s ease 0.35s both; }
+@keyframes riseIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+@media (max-width: 768px) {
+  .donate-layout { grid-template-columns: 1fr; }
+}
+
+</style>
+</head>
+<body>
+
+<div id="bootLoader" aria-hidden="true">
+  <div class="boot-inner">
+    <img class="boot-logo" src="logo-orange.png" alt="">
+    <p class="boot-name">NES:Blocks</p>
+    <div class="boot-bar track"><i id="bootBarFill"></i></div>
+  </div>
+</div>
+<div id="maintenanceScreen" class="maintenance hidden" aria-hidden="true">
+  <div class="maintenance-inner">
+    <img class="maintenance-logo" src="logo-orange.png" alt="">
+    <h1 data-i18n="Under maintenance">Under maintenance</h1>
+    <p data-i18n="We're updating NES:Blocks. We'll be back soon.">We're updating NES:Blocks. We'll be back soon.</p>
+    <p class="maintenance-timer" id="maintenanceTimer">Back in about 10:00</p>
+    <div class="lofi" id="lofiPlayer">
+      <p class="lofi-title" data-i18n="Lofi while you wait">Lofi while you wait</p>
+      <div class="lofi-row">
+        <button type="button" class="lofi-btn" id="lofiPlayBtn" aria-label="Play lofi"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+        <span class="lofi-track" id="lofiTrackName">Tokyo Lofi · ZephiraMusic</span>
+        <button type="button" class="lofi-btn" id="lofiNextBtn" aria-label="Next track"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5.5v13l8-6.5z"/><path d="M19 5v14"/></svg></button>
+      </div>
+      <audio id="lofiAudio" preload="none"></audio>
+    </div>
+  </div>
+</div>
+<script>
+/* Loading screen: never sticks, hides at 2.5s even if the app script fails. */
+window.__bootStart = Date.now();
+try { var __bf = document.getElementById('bootBarFill'); if (__bf) __bf.style.width = '15%'; } catch (e) {}
+setTimeout(function () { var el = document.getElementById('bootLoader'); if (el) el.classList.add('boot-done'); }, 2500);
+</script>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="#home" id="brandLink">
+      <span class="brand-tile"><img src="logo-orange.png" alt="NES:Blocks logo"></span>
+      <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg></span>
+      <span>
+        <span class="brand-name">NES:Blocks</span><br>
+        <span class="brand-tag" data-i18n="Clear the board.">Clear the board.</span>
+      </span>
+    </a>
+    <div class="header-spacer"></div>
+    <div class="seg lang-seg" id="langSeg" role="group" aria-label="Language">
+      <button type="button" data-lang="en" class="on">EN</button>
+      <button type="button" data-lang="my">MY</button>
+    </div>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
+      <svg id="themeIconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>
+      <svg id="themeIconSun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="page">
+
+  <!-- ================= HOME ================= -->
+  <section class="view" id="view-home">
+    <div class="card" id="homeAccountCard" style="padding: 20px; margin-bottom: 16px;">
+      <div class="account-head" style="margin-bottom: 8px;">
+        <span class="account-avatar" id="homeAccountAvatar">?</span>
+        <div>
+          <h2 id="homeAccountName">Guest</h2>
+          <p class="note" id="homeAccountSub">Your progress is saved on this device.</p>
+        </div>
+      </div>
+      <div class="toolbar-row">
+        <a class="btn ghost small" href="#account" id="homeAccountBtn" data-i18n="My account">My account</a>
+      </div>
+    </div>
+    <div class="hero">
+      <div class="game-hero">
+        <p class="hero-eyebrow" data-i18n="Your next level">Your next level</p>
+        <h2><span id="heroLevelName">Level 1</span> &middot; <span id="heroBoardSize">8x8</span></h2>
+        <p class="hero-target"><span data-i18n="Target score">Target score</span>: <b class="num" id="heroTarget">500</b></p>
+        <div class="hero-actions">
+          <a class="btn" href="#play" id="heroPlayBtn" data-i18n="Play">Play</a>
+          <a class="btn ghost" href="#levels" data-i18n="All levels">All levels</a>
+        </div>
+      </div>
+    </div>
+    <div class="kpi-grid">
+      <div class="card kpi">
+        <p class="kpi-label" data-i18n="Levels completed">Levels completed</p>
+        <p class="kpi-value num" id="kpiLevels">0 / 500</p>
+        <p class="kpi-sub" id="kpiLevelsSub"></p>
+      </div>
+      <div class="card kpi">
+        <p class="kpi-label" data-i18n="Best score">Best score</p>
+        <p class="kpi-value num" id="kpiBest">0</p>
+        <p class="kpi-sub" id="kpiBestSub"></p>
+      </div>
+      <div class="card kpi">
+        <p class="kpi-label" data-i18n="Total XP">Total XP</p>
+        <p class="kpi-value num" id="kpiXp">0</p>
+        <p class="kpi-sub" id="kpiXpSub"></p>
+      </div>
+    </div>
+    <div class="section">
+      <div class="card daily-card" id="dailyCard"></div>
+    </div>
+    <div class="section">
+      <div class="card rank-card" id="rankCard"></div>
+    </div>
+    <div class="section">
+      <div class="section-head">
+        <h2 data-i18n="Board theme">Board theme</h2>
+        <a href="#themes" data-i18n="Change theme">Change theme</a>
+      </div>
+      <div class="card" id="homeThemeCard" style="padding: 16px 20px;"></div>
+    </div>
+  </section>
+
+  <!-- ================= LEVELS ================= -->
+  <section class="view" id="view-levels">
+    <div class="view-head">
+      <h1 data-i18n="Levels">Levels</h1>
+      <p data-i18n="500 levels. Reach the target score to unlock the next one. The board grows by one square every 20 levels, up to 12x12.">500 levels. Reach the target score to unlock the next one. The board grows by one square every 20 levels, up to 12x12.</p>
+    </div>
+    <div id="levelGroups"></div>
+  </section>
+
+  <!-- ================= PLAY ================= -->
+  <section class="view" id="view-play">
+    <div class="board-wrap">
+      <div class="play-top">
+        <button class="icon-btn" id="playBackBtn" type="button" aria-label="Back to levels" title="Back to levels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg></button>
+        <div>
+          <h1 style="font-size: 20px;" id="playLevelName">Level 1</h1>
+          <p class="note" id="playBoardSize">8x8 board</p>
+        </div>
+        <span class="spacer"></span>
+        <button class="icon-btn sound-btn on" id="soundBtn" type="button" aria-label="Sound on or off" title="Sound on or off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9.4 9.4 0 0 1 0 13"/></svg></button>
+        <button class="icon-btn" id="pauseBtn" type="button" aria-label="Pause" title="Pause"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h3.5v14H7z"/><path d="M13.5 5H17v14h-3.5z"/></svg></button>
+      </div>
+      <div class="score-row">
+        <div class="score-box"><p class="sb-label" data-i18n="Score">Score</p><p class="sb-value num" id="playScore">0</p></div>
+        <div class="score-box"><p class="sb-label" data-i18n="Target">Target</p><p class="sb-value num" id="playTarget">500</p></div>
+        <div class="score-box"><p class="sb-label" data-i18n="Best">Best</p><p class="sb-value num" id="playBest">0</p></div>
+      </div>
+      <div class="target-bar">
+        <div class="tb-top"><span><span data-i18n="Target progress">Target progress</span></span><span><b class="num" id="targetPct">0%</b></span></div>
+        <div class="track"><i id="targetFill"></i></div>
+      </div>
+      <div class="board" id="gameBoard" data-theme="classic"></div>
+      <div class="tray" id="pieceTray"></div>
+      <p class="note" style="text-align: center; margin-top: 14px;" data-i18n="Drag a piece onto the board, or tap a piece then tap the board. Fill a full row or column to clear it.">Drag a piece onto the board, or tap a piece then tap the board. Fill a full row or column to clear it.</p>
+    </div>
+    <div class="combo-badge" id="comboBadge" aria-hidden="true"></div>
+  </section>
+
+  <!-- ================= THEMES ================= -->
+  <section class="view" id="view-themes">
+    <div class="view-head">
+      <h1 data-i18n="Board themes">Board themes</h1>
+      <p data-i18n="Pick a look for your board. Free themes are ready right away, the rest unlock with XP you earn by playing.">Pick a look for your board. Free themes are ready right away, the rest unlock with XP you earn by playing.</p>
+    </div>
+    <div class="card" style="padding: 16px 20px; margin-bottom: 16px;">
+      <p><span data-i18n="Your XP">Your XP</span>: <b class="num" id="themeXp">0</b></p>
+    </div>
+    <div id="themeBody"></div>
+  </section>
+
+  <!-- ================= ACCOUNT ================= -->
+  <section class="view" id="view-account">
+    <div class="view-head">
+      <h1 data-i18n="My account">My account</h1>
+      <p data-i18n="Your Blocks progress lives on this device, under your account.">Your Blocks progress lives on this device, under your account.</p>
+    </div>
+    <div id="accountBody"></div>
+  </section>
+
+  <!-- ================= SETTINGS ================= -->
+  <section class="view" id="view-settings">
+    <div class="view-head">
+      <h1 data-i18n="Settings">Settings</h1>
+      <p data-i18n="Pick a board theme, manage sound, replay the tutorial, and clear everything if you ever need to start over.">Pick a board theme, manage sound, replay the tutorial, and clear everything if you ever need to start over.</p>
+    </div>
+    <div class="card set-card" style="max-width: 680px;">
+      <div class="set-row">
+        <div class="set-main">
+          <p class="set-title" data-i18n="Board theme">Board theme</p>
+          <p class="set-sub" id="settingsThemeSub"></p>
+        </div>
+        <a class="btn ghost small" href="#themes" data-i18n="Change">Change</a>
+      </div>
+      <div class="set-row">
+        <div class="set-main">
+          <p class="set-title" data-i18n="Sound">Sound</p>
+          <p class="set-sub" data-i18n="Short blips when you place a piece or clear a line.">Short blips when you place a piece or clear a line.</p>
+        </div>
+        <button class="btn ghost small" type="button" id="soundToggleBtn" data-i18n="Sound on">Sound on</button>
+      </div>
+      <div class="set-row">
+        <div class="set-main">
+          <p class="set-title" data-i18n="How to play">How to play</p>
+          <p class="set-sub" data-i18n="Replay the guided tutorial.">Replay the guided tutorial.</p>
+        </div>
+        <button class="btn ghost small" type="button" id="replayTutorialBtn" data-i18n="Replay tutorial">Replay tutorial</button>
+      </div>
+      <div class="set-row">
+        <div class="set-main">
+          <p class="set-title" data-i18n="My account">My account</p>
+          <p class="set-sub" id="settingsAccountSub"></p>
+        </div>
+        <a class="btn ghost small" href="#account" data-i18n="Open account">Open account</a>
+      </div>
+      <div class="set-row">
+        <div class="set-main">
+          <p class="set-title" data-i18n="Your data stays on this device">Your data stays on this device</p>
+          <p class="set-sub" data-i18n="Your levels, XP, and account are saved in this browser only. Nothing is sent to a server.">Your levels, XP, and account are saved in this browser only. Nothing is sent to a server.</p>
+        </div>
+      </div>
+      <div class="set-row">
+        <div class="set-main">
+          <p class="set-title" data-i18n="Clear all data">Clear all data</p>
+          <p class="set-sub" data-i18n="Delete every level, XP, theme, coffee record and account from this device. This cannot be undone.">Delete every level, XP, theme, coffee record and account from this device. This cannot be undone.</p>
+        </div>
+        <button class="btn danger small" type="button" id="clearDataBtn" data-i18n="Clear data">Clear data</button>
+      </div>
+    </div>
+    <div class="card set-card" style="max-width: 680px; margin-top: 16px;">
+      <p class="note"><span data-i18n="About">About</span> &middot; <span class="version-line" id="settingsVersion" data-no-i18n></span></p>
+      <p class="note" style="margin-top: 6px;"><a href="#terms" data-i18n="Terms and Conditions">Terms and Conditions</a> &middot; <a href="#cookies" data-i18n="Cookie Policy">Cookie Policy</a> &middot; <a href="#support" data-i18n="Support">Support</a></p>
+    </div>
+  </section>
+
+  <!-- ================= TERMS ================= -->
+  <section class="view" id="view-terms">
+    <div class="view-head">
+      <h1>Terms and Conditions</h1>
+      <p>Last updated: 10 December 2026. Version 1.0.</p>
+    </div>
+    <div class="card form-card terms-doc" style="max-width: 720px;" data-no-i18n>
+      <h2>1. Acceptance of these terms</h2>
+      <p>By using NES:Blocks, you agree to these Terms and Conditions. If you do not agree, do not use the app. These terms apply to the NES:Blocks web app and to every feature inside it.</p>
+      <h2>2. What NES:Blocks is</h2>
+      <p>NES:Blocks is a Block Blast style puzzle game. You drag pieces onto the board, fill full rows or columns to clear them, and reach the target score to beat each of 500 levels. You can create a device-local account to keep your progress, or play as a guest. The app runs fully in your web browser. There is no server that stores your data.</p>
+      <h2>3. Your account</h2>
+      <p>Your account lives only on this device. Your name, phone or email, and a scrambled form of your password are stored in your browser. The password itself is never stored. If you clear your browser data or switch devices, your account and progress are gone. Your account is a convenience for this device, not bank-grade security, so do not reuse a password you use elsewhere.</p>
+      <h2>4. Your responsibilities</h2>
+      <p>You are responsible for your account details. Do not share your password with anyone. Do not use the app for anything unlawful.</p>
+      <h2>5. Your data stays on your device</h2>
+      <p>Your levels, scores, XP, themes, coffee records, and your account are saved in your browser on this device only, using local storage and IndexedDB. Nothing is sent to a server. If you clear your browser data, uninstall the browser, or switch devices, your progress is gone.</p>
+      <h2>6. Fair play</h2>
+      <p>Play the game as it is meant to be played. Do not try to change the app to fake scores, unlock levels, or unlock themes you have not earned.</p>
+      <h2>7. Intellectual property</h2>
+      <p>The NES:Blocks name, logo, design, and code belong to HEZ Lab. You may use the app for your own personal play. You may not copy, resell, or rebrand the app or its logo without permission.</p>
+      <h2>8. Availability and changes</h2>
+      <p>The app is provided as is, without any promise that it will always be available or free of errors. Features may change, and these terms may be updated. When the terms change, the version number changes and you will be asked to agree again.</p>
+      <h2>9. Limitation of liability</h2>
+      <p>To the fullest extent allowed by law, HEZ Lab is not liable for any loss caused by using the app, including lost progress. Your records are your responsibility.</p>
+      <h2>10. Governing law</h2>
+      <p>These terms are governed by the laws of Myanmar. Any dispute about the app will be handled under Myanmar law.</p>
+      <h2>11. Contact</h2>
+      <p>Questions about these terms: email <a href="mailto:hezlabdev@gmail.com">hezlabdev@gmail.com</a> or message us on Telegram at <a href="https://t.me/henzofflimits" target="_blank" rel="noopener">t.me/henzofflimits</a>.</p>
+    </div>
+  </section>
+
+  <!-- ================= COOKIE POLICY ================= -->
+  <section class="view" id="view-cookies">
+    <div class="view-head">
+      <h1>Cookie Policy</h1>
+      <p>Last updated: 10 December 2026. Version 1.0.</p>
+    </div>
+    <div class="card form-card terms-doc" style="max-width: 720px;" data-no-i18n>
+      <h2>What we store</h2>
+      <p>NES:Blocks stores data in your browser only. It uses local storage for your settings (theme, language, sound, board theme, and whether you agreed to the terms) and IndexedDB for your levels, scores, and coffee records. This data never leaves your device.</p>
+      <h2>No tracking cookies</h2>
+      <p>NES:Blocks does not set advertising cookies and does not track you across websites. There are no analytics beacons and no third-party trackers in the app.</p>
+      <h2>Fonts</h2>
+      <p>Fonts are loaded from Google Fonts. Google may log the font request. No game data is sent with it.</p>
+      <h2>Clearing stored data</h2>
+      <p>You can delete everything NES:Blocks stored by using "Clear all data" in Settings, or by clearing your browser's site data.</p>
+      <h2>Contact</h2>
+      <p>Questions about this policy: email <a href="mailto:hezlabdev@gmail.com">hezlabdev@gmail.com</a>.</p>
+    </div>
+  </section>
+
+  <!-- ================= SUPPORT ================= -->
+  <section class="view" id="view-support">
+    <div class="view-head">
+      <h1 data-i18n="Support">Support</h1>
+      <p class="view-desc" data-i18n="Questions, or a coffee to keep NES:Blocks free.">Questions, or a coffee to keep NES:Blocks free.</p>
+    </div>
+    <div class="section" style="margin-top: 0;">
+      <div class="section-head"><h2 data-i18n="Contact us">Contact us</h2></div>
+      <p class="view-desc" data-i18n="Ask us anything, we will get back to you.">Ask us anything, we will get back to you.</p>
+      <div class="card contact-card">
+      <form id="contactForm">
+        <div class="field">
+          <label class="lbl" for="contactName" data-i18n="Your name (optional)">Your name (optional)</label>
+          <input class="input" id="contactName" type="text" autocomplete="name">
+        </div>
+        <div class="field">
+          <label class="lbl" for="contactQuestion" data-i18n="Your question">Your question</label>
+          <textarea class="input" id="contactQuestion" rows="5" data-i18n-ph="Write your question here" placeholder="Write your question here" required></textarea>
+        </div>
+        <div class="toolbar-row">
+          <button class="btn" type="submit" data-i18n="Send">Send</button>
+          <a class="btn ghost" href="https://t.me/henzofflimits" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg><span data-i18n="Message us on Telegram">Message us on Telegram</span></a>
+          <a class="btn ghost" href="mailto:hezlabdev@gmail.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M22 6l-10 7L2 6"/></svg><span data-i18n="Email us">Email us</span></a>
+        </div>
+        <p class="note" style="margin-top: 14px;" data-i18n="Your question opens in Telegram. Nothing is sent from this app.">Your question opens in Telegram. Nothing is sent from this app.</p>
+        <p class="note" style="margin-top: 10px;"><span data-i18n="Email">Email</span>: <a href="mailto:hezlabdev@gmail.com">hezlabdev@gmail.com</a></p>
+      </form>
+    </div>
+    </div>
+    <div class="section" style="margin-top: 0;">
+      <div class="section-head"><h2 data-i18n="Buy the creator a cup of coffee">Buy the creator a cup of coffee</h2></div>
+      <p class="view-desc" data-i18n="Help keep NES:Blocks free with a cup of coffee.">Help keep NES:Blocks free with a cup of coffee.</p>
+      <div class="donate-layout">
+      <div class="card donate-qr-card">
+        <img class="donate-qr" src="kbzpay-qr.jpg" alt="KBZPay QR code to buy the creator a cup of coffee">
+        <p class="donate-qr-line" data-i18n="Use KBZPay Scan to pay me">Use KBZPay Scan to pay me</p>
+        <p class="donate-qr-name">Thitsar (******2394)</p>
+      </div>
+      <div class="card coffee-form-card" id="coffeeFormCard">
+        <h3 data-i18n="Your coffee">Your coffee</h3>
+        <form id="coffeeForm" style="margin-top: 12px;">
+          <div class="field">
+            <label class="lbl" for="coffeeName" data-i18n="Your name (optional)">Your name (optional)</label>
+            <input class="input" id="coffeeName" type="text" autocomplete="name">
+          </div>
+          <div class="field">
+            <label class="lbl" for="coffeeAmount" data-i18n="Coffee amount (MMK, optional)">Coffee amount (MMK, optional)</label>
+            <input class="input" id="coffeeAmount" type="number" min="0" inputmode="numeric" placeholder="10000">
+          </div>
+          <div class="field">
+            <label class="lbl" for="coffeeShot" data-i18n="Payment screenshot">Payment screenshot</label>
+            <div class="toolbar-row">
+              <button class="btn ghost" type="button" id="coffeeShotBtn" data-i18n="Choose a screenshot">Choose a screenshot</button>
+              <span class="note" id="coffeeShotName" data-i18n="No file chosen">No file chosen</span>
+            </div>
+            <input class="hidden" id="coffeeShot" type="file" accept="image/*">
+            <div id="coffeeShotPreview" class="donate-shot-preview hidden"></div>
+          </div>
+          <div class="toolbar-row">
+            <button class="btn" type="submit" data-i18n="Buy the coffee">Buy the coffee</button>
+          </div>
+          <p class="note" style="margin-top: 14px;" data-i18n="Nothing is sent to a server. Your coffees are saved only on this device.">Nothing is sent to a server. Your coffees are saved only on this device.</p>
+        </form>
+      </div>
+      <div class="card coffee-form-card hidden" id="coffeeBrewingCard">
+        <div class="brew-cup-wrap">
+          <svg class="brew-cup" viewBox="0 0 120 110" fill="none" aria-hidden="true">
+            <defs>
+              <clipPath id="brewClip"><path d="M25 45h70v32a16 16 0 0 1-16 16H41a16 16 0 0 1-16-16z"/></clipPath>
+            </defs>
+            <g clip-path="url(#brewClip)">
+              <rect class="brew-coffee" x="25" y="45" width="70" height="48" fill="#8b5e34"/>
+            </g>
+            <path d="M25 45h70v32a16 16 0 0 1-16 16H41a16 16 0 0 1-16-16z" stroke="#f97316" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M95 52h6a10 10 0 0 1 0 20h-6" stroke="#f97316" stroke-width="4" stroke-linecap="round"/>
+            <path class="brew-steam s1" d="M45 34c0-6 6-6 6-12" stroke="#9ca3af" stroke-width="3" stroke-linecap="round"/>
+            <path class="brew-steam s2" d="M60 34c0-6 6-6 6-12" stroke="#9ca3af" stroke-width="3" stroke-linecap="round"/>
+            <path d="M20 100h80" stroke="#f97316" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <p class="brew-text" data-i18n="Brewing your cup of coffee...">Brewing your cup of coffee...</p>
+      </div>
+      <div class="card coffee-form-card hidden" id="coffeeThanksCard">
+        <div class="thanks-burst" aria-hidden="true">
+          <i class="burst-dot b1"></i><i class="burst-dot b2"></i><i class="burst-dot b3"></i><i class="burst-dot b4"></i><i class="burst-dot b5"></i><i class="burst-dot b6"></i>
+          <i class="burst-plus p1">+</i><i class="burst-plus p2">+</i><i class="burst-plus p3">+</i><i class="burst-plus p4">+</i>
+        </div>
+        <div class="thanks-check">
+          <svg viewBox="0 0 80 80" fill="none" aria-hidden="true">
+            <circle class="thanks-circle" cx="40" cy="40" r="34" stroke="#f97316" stroke-width="5" stroke-linecap="round" pathLength="100"/>
+            <path class="thanks-tick" d="M26 41l10 10 18-20" stroke="#f97316" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" pathLength="100"/>
+          </svg>
+        </div>
+        <h3 class="thanks-title" data-i18n="Thanks for the coffee">Thanks for the coffee</h3>
+        <p class="note" style="text-align: center;" data-i18n="Coffee saved.">Coffee saved.</p>
+        <div class="toolbar-row" style="justify-content: center; margin-top: 16px;">
+          <a class="btn" href="https://t.me/henzofflimits" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg><span data-i18n="Send the screenshot on Telegram">Send the screenshot on Telegram</span></a>
+          <button class="btn ghost" type="button" id="coffeeAgainBtn" data-i18n="Buy another coffee">Buy another coffee</button>
+        </div>
+      </div>
+      <div class="card coffee-form-card coffee-list" id="coffeeListCard">
+        <h3 data-i18n="Your coffees">Your coffees</h3>
+        <div id="coffeeList" style="margin-top: 8px;"></div>
+      </div>
+    </div>
+  </div>
+  </section>
+
+  <section class="view" id="view-patchnotes">
+    <div class="view-head">
+      <h1 data-i18n="Patch Notes">Patch Notes</h1>
+      <p class="view-desc" data-i18n="Every version of NES:Blocks, newest first.">Every version of NES:Blocks, newest first.</p>
+    </div>
+    <div id="patchNotesList"></div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <p data-i18n="NES:Blocks runs fully in your browser. Your progress stays on your device.">NES:Blocks runs fully in your browser. Your progress stays on your device.</p>
+  <p class="version-line" id="footerVersion" data-no-i18n></p>
+  <p class="credit-line"><span class="credit-tile"><img src="hez-lab-logo.png" alt="HEZ Lab logo"></span><span data-i18n="Developed by HEZ Lab">Developed by HEZ Lab</span></p>
+  <p class="support-line"><span data-i18n="Support">Support</span>: <a href="mailto:hezlabdev@gmail.com">hezlabdev@gmail.com</a></p>
+  <p class="footer-links">
+    <a href="#" id="whatsNewLink" data-i18n="What's New">What's New</a> &middot; <a href="#patchnotes" data-i18n="Patch Notes">Patch Notes</a> &middot; <a href="#terms" data-i18n="Terms and Conditions">Terms and Conditions</a> &middot; <a href="#cookies" data-i18n="Cookie Policy">Cookie Policy</a> &middot; <a href="#support" data-i18n="Support">Support</a> &middot; <a href="https://nes-digital-hub.vercel.app" target="_blank" rel="noopener" data-i18n="Support us at NES Digital Hub">Support us at NES Digital Hub</a>
+  </p>
+</footer>
+
+<nav class="bottom-nav" aria-label="Main navigation">
+  <div class="bottom-nav-inner">
+    <a href="#home" data-nav="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg><span data-i18n="Home">Home</span></a>
+    <a href="#levels" data-nav="levels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span data-i18n="Levels">Levels</span></a>
+    <a href="#play" data-nav="play" class="nav-add"><span class="nav-add-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span><span data-i18n="Play">Play</span></a>
+    <a href="#themes" data-nav="themes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18c-1.5 0-2-1-1.6-2.2.4-1.1 1-2.3-.2-3.2-1.4-1-3.2.3-4.3-.7-.9-.9-.4-2.4.6-2.9.9-.5 1.9.1 2.9-.4 1.1-.5 1.3-1.9.6-2.8-.8-1 0-2.3 1.2-2.5.9-.1 1.8.5 2.8.2.9-.3 1-1.6 0-2.5z"/></svg><span data-i18n="Themes">Themes</span></a>
+    <a href="#account" data-nav="account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-3.8 3.9-6 8-6s7.2 2.2 8 6"/></svg><span data-i18n="Account">Account</span></a>
+    <a href="#settings" data-nav="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span data-i18n="Settings">Settings</span></a>
+  </div>
+</nav>
+
+<div id="toastWrap" aria-live="polite"></div>
+<div id="whatsNewModal" class="wn-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="wnTitleText">
+  <div class="wn-card modal-card">
+    <h2><span id="wnTitleText" data-i18n="What's New in">What's New in</span> <span id="wnTitleVer" data-no-i18n></span></h2>
+    <div id="wnBody"></div>
+    <div class="toolbar-row" style="justify-content: flex-end; margin-top: 18px;">
+      <button class="btn" type="button" id="wnGotIt" data-i18n="Got it">Got it</button>
+    </div>
+  </div>
+</div>
+<div id="termsGate" class="terms-gate hidden" role="dialog" aria-modal="true" aria-labelledby="termsGateTitle">
+  <div class="terms-gate-inner">
+    <div class="terms-gate-card modal-card" id="termsGateMain">
+      <span class="terms-gate-logo"><img src="logo-orange.png" alt=""></span>
+      <h2 id="termsGateTitle" data-i18n="Terms and Conditions">Terms and Conditions</h2>
+      <p class="terms-gate-intro" data-i18n="Before you use NES:Blocks, please read and agree to the terms.">Before you use NES:Blocks, please read and agree to the terms.</p>
+      <ul class="terms-gate-list">
+        <li data-i18n="The app runs fully on your device.">The app runs fully on your device.</li>
+        <li data-i18n="Your records stay on this device, nothing is sent to a server.">Your records stay on this device, nothing is sent to a server.</li>
+        <li data-i18n="You are responsible for the accounts you create and the data you save on this device.">You are responsible for the accounts you create and the data you save on this device.</li>
+        <li data-i18n="The app is provided as is with no warranty.">The app is provided as is with no warranty.</li>
+      </ul>
+      <p><a href="#terms" id="termsGateFullLink" data-i18n="Read the full Terms and Conditions">Read the full Terms and Conditions</a></p>
+      <div class="toolbar-row terms-gate-actions">
+        <button class="btn" type="button" id="termsAgreeBtn" data-i18n="I agree">I agree</button>
+        <button class="btn ghost" type="button" id="termsDeclineBtn" data-i18n="I do not agree">I do not agree</button>
+      </div>
+    </div>
+    <div class="terms-gate-card modal-card hidden" id="termsDeclineCard">
+      <h2 data-i18n="Terms needed to use the app">Terms needed to use the app</h2>
+      <p data-i18n="NES:Blocks needs the terms agreed to be used. You can review the terms and agree when you are ready.">NES:Blocks needs the terms agreed to be used. You can review the terms and agree when you are ready.</p>
+      <div class="toolbar-row" style="margin-top: 16px;">
+        <button class="btn" type="button" id="termsReviewBtn" data-i18n="Review terms">Review terms</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<script>
+'use strict';
+/* ================================================================
+   NES:Blocks v1.0.0 - single-file Block Blast style puzzle game.
+   Table of contents (deep modules, one rule lives in one place):
+   - Core: constants, helpers, settings, language, theme, toast,
+     router, boot screen, Terms gate, What's New, maintenance timer.
+   - Icons: one matching SVG icon set (game + UI icons).
+   - Store: IndexedDB (nes-blocks-db) with a localStorage fallback
+     when IndexedDB is unavailable or never opens.
+   - Avatars: 8 animal faces, same set as NES:Sudoku.
+   - Account: on-device accounts, same system as NES:Sudoku.
+     Progress and coffees carry the account id.
+   - Game data: pieces, themes, ranks, level math, pure board engine.
+   - Sounds: short WebAudio blips, mutable.
+   - Progress: per-account levels, XP, streak, daily challenge.
+   - Game: board, drag and drop, scoring, win and fail flows.
+   - Levels: 500-level select with locked, unlocked, completed states.
+   - Themes: board themes. XP unlocks plus free themes.
+   - Tutorial: guided first stage, skippable, replayable.
+   - Home: hero, stats, daily challenge, rank, theme.
+   - Settings, Coffee: the rest of the app.
+   - App: startup wiring. Calls each module's init, then Core.
+   No sample or demo data: a new account starts completely empty.
+   ================================================================ */
+const Core = (() => {
+/* Version rule: bump the version on every deployment. Patch number for fixes, minor number for new features. */
+/* Rule for future updates: add a new WHATS_NEW entry and bump APP_VERSION, the dialog appears by itself after the update. */
+const APP_VERSION = '1.0.0';
+const TERMS_VERSION = '1.0';
+/* Maintenance mode: set MAINTENANCE = true and deploy to show maintenance during an update, then deploy the new version with MAINTENANCE = false to go live. */
+const MAINTENANCE = false;
+const WHATS_NEW = {
+  '1.0.0': [
+    'NES:Blocks is here: a Block Blast style puzzle game with 500 levels.',
+    'Drag pieces onto the board, clear full rows and columns, and reach the target score to win each level.',
+    'The board grows every 20 levels, from 8x8 up to 12x12.',
+    'Accounts, XP, ranks, streaks, a daily challenge, and 10 board themes, 4 of them free.',
+    'Guided tutorial first, skippable and replayable from Settings.'
+  ]
+};
+/* Patch Notes dates, one per version in WHATS_NEW. Newest version is listed first in the Patch Notes view. */
+const PATCH_DATES = {
+  '1.0.0': '10 Dec 2026'
+};
+
+/* ---------------- Small helpers ---------------- */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+function fmtKs(n) {
+  const v = Math.round(Number(n) || 0);
+  return v.toLocaleString('en-US') + ' Ks';
+}
+function parseAmount(str) {
+  if (str == null) return NaN;
+  const cleaned = String(str).replace(/[,Ks\u1000\u1001\s]/g, '').replace(/[^\d.\-]/g, '');
+  if (cleaned === '' || cleaned === '-' || cleaned === '.') return NaN;
+  return Number(cleaned);
+}
+function todayISO(d) {
+  const x = d ? new Date(d) : new Date();
+  return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+}
+function monthKey(d) {
+  const x = d ? new Date(d) : new Date();
+  return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0');
+}
+function monthName(key) {
+  const parts = String(key || '').split('-');
+  const y = Number(parts[0]), m = Number(parts[1]);
+  if (!y || !m) return '';
+  const d = new Date(y, m - 1, 1);
+  return d.toLocaleDateString(settings.lang === 'my' ? 'my-MM' : 'en-GB', { month: 'long', year: 'numeric' });
+}
+function fmtDate(iso) {
+  if (!iso) return '';
+  const parts = String(iso).split('-');
+  if (parts.length !== 3) return String(iso);
+  const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  if (isNaN(d)) return String(iso);
+  return d.toLocaleDateString(settings.lang === 'my' ? 'my-MM' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+function daysAgoISO(n) {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return todayISO(d);
+}
+
+/* ---------------- Settings (one key) ---------------- */
+const SETTINGS_KEY = 'nes_blocks_settings';
+const DEFAULT_SETTINGS = {
+  theme: 'light', lang: 'en', lastSeenVersion: '',
+  termsAccepted: false, termsVersion: '', termsDate: '',
+  sound: true
+};
+let settings = Object.assign({}, DEFAULT_SETTINGS);
+try {
+  const raw = localStorage.getItem(SETTINGS_KEY);
+  if (raw) settings = Object.assign({}, DEFAULT_SETTINGS, JSON.parse(raw));
+} catch (e) { /* keep defaults */ }
+function saveSettingsNow() {
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* storage full or blocked */ }
+}
+
+/* ---------------- Language ---------------- */
+const I18N_EN = {
+  'Clear the board.': 'Clear the board.',
+  'Home': 'Home', 'Levels': 'Levels', 'Play': 'Play', 'Themes': 'Themes',
+  'Account': 'Account', 'Settings': 'Settings', 'Support': 'Support',
+  'Terms and Conditions': 'Terms and Conditions', 'Cookie Policy': 'Cookie Policy',
+  "What's New": "What's New", "What's New in": "What's New in", 'Got it': 'Got it',
+  'Patch Notes': 'Patch Notes', 'Latest': 'Latest',
+  'Every version of NES:Blocks, newest first.': 'Every version of NES:Blocks, newest first.',
+  'Under maintenance': 'Under maintenance',
+  "We're updating NES:Blocks. We'll be back soon.": "We're updating NES:Blocks. We'll be back soon.",
+  'Back in about': 'Back in about', 'Almost done, checking...': 'Almost done, checking...',
+  'Lofi while you wait': 'Lofi while you wait', 'Music unavailable right now': 'Music unavailable right now',
+  'Developed by HEZ Lab': 'Developed by HEZ Lab', 'Support us at NES Digital Hub': 'Support us at NES Digital Hub',
+  'NES:Blocks runs fully in your browser. Your progress stays on your device.': 'NES:Blocks runs fully in your browser. Your progress stays on your device.',
+  'Before you use NES:Blocks, please read and agree to the terms.': 'Before you use NES:Blocks, please read and agree to the terms.',
+  'The app runs fully on your device.': 'The app runs fully on your device.',
+  'Your progress stays on this device, nothing is sent to a server.': 'Your progress stays on this device, nothing is sent to a server.',
+  'You are responsible for your account details.': 'You are responsible for your account details.',
+  'The app is provided as is with no warranty.': 'The app is provided as is with no warranty.',
+  'Read the full Terms and Conditions': 'Read the full Terms and Conditions',
+  'I agree': 'I agree', 'I do not agree': 'I do not agree',
+  'Terms needed to use the app': 'Terms needed to use the app',
+  'NES:Blocks needs the terms agreed to be used. You can review the terms and agree when you are ready.': 'NES:Blocks needs the terms agreed to be used. You can review the terms and agree when you are ready.',
+  'Review terms': 'Review terms',
+  'My account': 'My account',
+  'Your Blocks progress lives on this device, under your account.': 'Your Blocks progress lives on this device, under your account.',
+  'Your progress is saved on this device.': 'Your progress is saved on this device.',
+  'Your next level': 'Your next level',
+  'Target score': 'Target score', 'All levels': 'All levels',
+  'Levels completed': 'Levels completed', 'Best score': 'Best score', 'Total XP': 'Total XP',
+  'Board theme': 'Board theme', 'Change theme': 'Change theme', 'Change': 'Change',
+  '500 levels. Reach the target score to unlock the next one. The board grows by one square every 20 levels, up to 12x12.': '500 levels. Reach the target score to unlock the next one. The board grows by one square every 20 levels, up to 12x12.',
+  'Score': 'Score', 'Target': 'Target', 'Best': 'Best',
+  'Target progress': 'Target progress',
+  'Drag a piece onto the board, or tap a piece then tap the board. Fill a full row or column to clear it.': 'Drag a piece onto the board, or tap a piece then tap the board. Fill a full row or column to clear it.',
+  '8x8 board': '8x8 board',
+  'Pick a look for your board. Free themes are ready right away, the rest unlock with XP you earn by playing.': 'Pick a look for your board. Free themes are ready right away, the rest unlock with XP you earn by playing.',
+  'Your XP': 'Your XP',
+  'Free': 'Free', 'Unlocked': 'Unlocked', 'Unlock for': 'Unlock for', 'XP': 'XP',
+  'Not enough XP yet. Keep playing to earn more.': 'Not enough XP yet. Keep playing to earn more.',
+  'Theme unlocked:': 'Theme unlocked:', 'Theme changed to': 'Theme changed to',
+  'Classic': 'Classic', 'Dark': 'Dark', 'Forest': 'Forest', 'Ocean': 'Ocean',
+  'Sunset': 'Sunset', 'Christmas': 'Christmas', 'Mint': 'Mint', 'Peach': 'Peach',
+  'Sky': 'Sky', 'Rose': 'Rose',
+  'Level': 'Level', 'Levels done': 'Levels done', 'Games played': 'Games played',
+  'Levels won': 'Levels won', 'Current streak': 'Current streak', 'days': 'days',
+  'day': 'day', 'Best level score': 'Best level score',
+  'Level complete': 'Level complete', 'Game over': 'Game over', 'Paused': 'Paused',
+  'Resume': 'Resume', 'Restart': 'Restart', 'Quit to levels': 'Quit to levels',
+  'Next level': 'Next level', 'Retry': 'Retry', 'Keep playing': 'Keep playing',
+  'XP earned': 'XP earned',
+  'You reached the target. Level unlocked.': 'You reached the target. Level unlocked.',
+  'No piece fits. Try again.': 'No piece fits. Try again.',
+  'Combo': 'Combo', 'lines cleared': 'lines cleared',
+  'Daily challenge': 'Daily challenge',
+  'Play today\'s daily level and earn bonus XP.': 'Play today\'s daily level and earn bonus XP.',
+  'Daily challenge done for today. Come back tomorrow.': 'Daily challenge done for today. Come back tomorrow.',
+  'Daily bonus:': 'Daily bonus:',
+  'Your rank': 'Your rank', 'Next rank': 'Next rank', 'Max rank': 'Max rank',
+  'Beginner': 'Beginner', 'Apprentice': 'Apprentice', 'Skilled': 'Skilled',
+  'Expert': 'Expert', 'Master': 'Master', 'Legend': 'Legend', 'Grandmaster': 'Grandmaster',
+  'How to play': 'How to play',
+  'Drag a piece from the tray onto the board. Pieces never rotate, so plan where each one goes.': 'Drag a piece from the tray onto the board. Pieces never rotate, so plan where each one goes.',
+  'Fill a full row or column and it clears for points. Clear more than one line at once for a combo bonus.': 'Fill a full row or column and it clears for points. Clear more than one line at once for a combo bonus.',
+  'Reach the target score before you run out of moves. If no piece fits, the level ends.': 'Reach the target score before you run out of moves. If no piece fits, the level ends.',
+  'Win a level to unlock the next one and earn XP. Spend XP on board themes.': 'Win a level to unlock the next one and earn XP. Spend XP on board themes.',
+  'Skip': 'Skip', 'Next': 'Next', 'Start playing': 'Start playing',
+  'Locked': 'Locked', 'Completed': 'Completed', 'Current': 'Current',
+  'Pick a board theme, manage sound, replay the tutorial, and clear everything if you ever need to start over.': 'Pick a board theme, manage sound, replay the tutorial, and clear everything if you ever need to start over.',
+  'Sound': 'Sound', 'Short blips when you place a piece or clear a line.': 'Short blips when you place a piece or clear a line.',
+  'Sound on': 'Sound on', 'Sound off': 'Sound off',
+  'Replay the guided tutorial.': 'Replay the guided tutorial.', 'Replay tutorial': 'Replay tutorial',
+  'Open account': 'Open account',
+  'Your data stays on this device': 'Your data stays on this device',
+  'Your levels, XP, and account are saved in this browser only. Nothing is sent to a server.': 'Your levels, XP, and account are saved in this browser only. Nothing is sent to a server.',
+  'Clear all data': 'Clear all data',
+  'Delete every level, XP, theme, coffee record and account from this device. This cannot be undone.': 'Delete every level, XP, theme, coffee record and account from this device. This cannot be undone.',
+  'Clear data': 'Clear data', 'About': 'About',
+  'All data cleared.': 'All data cleared.',
+  'Are you sure you want to delete all data? This cannot be undone.': 'Are you sure you want to delete all data? This cannot be undone.',
+  'Contact us': 'Contact us', 'Ask us anything, we will get back to you.': 'Ask us anything, we will get back to you.',
+  'Questions, or a coffee to keep NES:Blocks free.': 'Questions, or a coffee to keep NES:Blocks free.',
+  'Your name (optional)': 'Your name (optional)', 'Your question': 'Your question',
+  'Write your question here': 'Write your question here', 'Send': 'Send',
+  'Message us on Telegram': 'Message us on Telegram', 'Email us': 'Email us',
+  'Your question opens in Telegram. Nothing is sent from this app.': 'Your question opens in Telegram. Nothing is sent from this app.',
+  'Email': 'Email',
+  'Buy the creator a cup of coffee': 'Buy the creator a cup of coffee',
+  'Help keep NES:Blocks free with a cup of coffee.': 'Help keep NES:Blocks free with a cup of coffee.',
+  'Your coffee': 'Your coffee',
+  'Coffee amount (MMK, optional)': 'Coffee amount (MMK, optional)', 'Payment screenshot': 'Payment screenshot',
+  'Choose a screenshot': 'Choose a screenshot', 'No file chosen': 'No file chosen', 'Buy the coffee': 'Buy the coffee',
+  'Nothing is sent to a server. Your coffees are saved only on this device.': 'Nothing is sent to a server. Your coffees are saved only on this device.',
+  'Brewing your cup of coffee...': 'Brewing your cup of coffee...', 'Thanks for the coffee': 'Thanks for the coffee',
+  'Coffee saved.': 'Coffee saved.', 'Send the screenshot on Telegram': 'Send the screenshot on Telegram',
+  'Buy another coffee': 'Buy another coffee', 'Your coffees': 'Your coffees',
+  'Use KBZPay Scan to pay me': 'Use KBZPay Scan to pay me',
+  'Please write your question first.': 'Please write your question first.',
+  'Please choose a screenshot first.': 'Please choose a screenshot first.',
+  'Thank you, your coffee was saved.': 'Thank you, your coffee was saved.',
+  'No coffees yet.': 'No coffees yet.',
+  'Your first coffee will show up here.': 'Your first coffee will show up here.',
+  'Create an account': 'Create an account', 'Sign in': 'Sign in', 'Sign up': 'Sign up', 'Sign out': 'Sign out',
+  'Name': 'Name', 'Phone or email': 'Phone or email', 'Password': 'Password',
+  'Already have an account? Sign in': 'Already have an account? Sign in', 'No account yet? Sign up': 'No account yet? Sign up',
+  'Please enter your name.': 'Please enter your name.', 'Please enter your phone or email.': 'Please enter your phone or email.',
+  'Password must be at least 4 characters.': 'Password must be at least 4 characters.',
+  'An account with this phone or email already exists.': 'An account with this phone or email already exists.',
+  'No account found for this phone or email.': 'No account found for this phone or email.',
+  'Wrong password.': 'Wrong password.',
+  'Account created. Welcome.': 'Account created. Welcome.', 'Welcome back.': 'Welcome back.', 'Signed out.': 'Signed out.',
+  'Guest': 'Guest', 'Signed in as': 'Signed in as',
+  'Playing as guest. Create an account to keep your progress under your name.': 'Playing as guest. Create an account to keep your progress under your name.',
+  'This account lives only on this device. Sign up again on another phone to use it there.': 'This account lives only on this device. Sign up again on another phone to use it there.',
+  'Choose your avatar': 'Choose your avatar',
+  'Fox': 'Fox', 'Panda': 'Panda', 'Cat': 'Cat', 'Owl': 'Owl', 'Rabbit': 'Rabbit', 'Tiger': 'Tiger', 'Frog': 'Frog', 'Bird': 'Bird',
+  'Board themes': 'Board themes',
+  'Playing as guest. Create an account to keep records under your name.': 'Playing as guest. Create an account to keep records under your name.',
+  'You are responsible for the accounts you create and the data you save on this device.': 'You are responsible for the accounts you create and the data you save on this device.',
+  'Your records stay on this device, nothing is sent to a server.': 'Your records stay on this device, nothing is sent to a server.',
+  'board': 'board',
+};
+const I18N_MY = {
+  'Clear the board.': 'ဘုတ်ကို ရှင်းလိုက်ပါ။',
+  'Home': 'ပင်မ', 'Levels': 'အဆင့်များ', 'Play': 'ကစားမယ်', 'Themes': 'အပြင်အဆင်များ',
+  'Account': 'အကောင့်', 'Settings': 'ဆက်တင်', 'Support': 'အကူအညီ',
+  'Terms and Conditions': 'စည်းမျဉ်းများနှင့် အခြေအနေများ', 'Cookie Policy': 'Cookie မူဝါဒ',
+  "What's New": 'အသစ်ပါဝင်မှုများ', "What's New in": 'အသစ်ပါဝင်မှုများ', 'Got it': 'ရပါပြီ',
+  'Patch Notes': 'ဗားရှင်းမှတ်တမ်းများ', 'Latest': 'အသစ်ဆုံး',
+  'Every version of NES:Blocks, newest first.': 'NES:Blocks ရဲ့ ဗားရှင်းတိုင်း၊ အသစ်ဆုံးက အရင်ဆုံး။',
+  'Under maintenance': 'ပြုပြင်နေပါတယ်',
+  "We're updating NES:Blocks. We'll be back soon.": 'NES:Blocks ကို အပ်ဒိတ်လုပ်နေပါတယ်။ မကြာခင် ပြန်လာပါမယ်။',
+  'Back in about': 'ပြန်လာဖို့ ကျန်တာ', 'Almost done, checking...': 'ပြီးခါနီးပါပြီ၊ စစ်နေပါတယ်...',
+  'Lofi while you wait': 'စောင့်နေစဉ် Lofi နားထောင်ပါ', 'Music unavailable right now': 'အခုသီချင်း မရနိုင်သေးပါ',
+  'Developed by HEZ Lab': 'HEZ Lab က တည်ဆောက်ထားပါတယ်', 'Support us at NES Digital Hub': 'NES Digital Hub မှာ အားပေးပါ',
+  'NES:Blocks runs fully in your browser. Your progress stays on your device.': 'NES:Blocks က သင့် browser ထဲမှာ အပြည့်အဝ အလုပ်လုပ်ပါတယ်။ သင့်တိုးတက်မှုတွေက ဒီစက်ပေါ်မှာပဲ ရှိပါတယ်။',
+  'Before you use NES:Blocks, please read and agree to the terms.': 'NES:Blocks ကို မသုံးခင် စည်းမျဉ်းတွေ ဖတ်ပြီး သဘောတူပေးပါ။',
+  'The app runs fully on your device.': 'အက်ပ်က ဒီစက်ပေါ်မှာ အပြည့်အဝ အလုပ်လုပ်ပါတယ်။',
+  'Your progress stays on this device, nothing is sent to a server.': 'သင့်တိုးတက်မှုတွေက ဒီစက်ပေါ်မှာပဲ ရှိပါတယ်၊ ဆာဗာကို ဘာမှမပို့ပါဘူး။',
+  'You are responsible for your account details.': 'သင့်အကောင့် အချက်အလက်တွေအတွက် သင်တာဝန်ယူရပါမယ်။',
+  'The app is provided as is with no warranty.': 'အက်ပ်ကို ရှိတဲ့အတိုင်း ပေးထားပါတယ်၊ အာမခံချက် မရှိပါ။',
+  'Read the full Terms and Conditions': 'စည်းမျဉ်းအပြည့်အစုံ ဖတ်မယ်',
+  'I agree': 'သဘောတူပါတယ်', 'I do not agree': 'သဘောမတူပါဘူး',
+  'Terms needed to use the app': 'အက်ပ်သုံးဖို့ စည်းမျဉ်းတွေ လိုပါတယ်',
+  'NES:Blocks needs the terms agreed to be used. You can review the terms and agree when you are ready.': 'NES:Blocks ကို သုံးဖို့ စည်းမျဉ်းတွေ သဘောတူဖို့ လိုပါတယ်။ စည်းမျဉ်းတွေ ပြန်ဖတ်ပြီး အဆင်သင့်ဖြစ်ရင် သဘောတူနိုင်ပါတယ်။',
+  'Review terms': 'စည်းမျဉ်းတွေ ပြန်ဖတ်မယ်',
+  'My account': 'ကိုယ့်အကောင့်',
+  'Your Blocks progress lives on this device, under your account.': 'သင့်ရဲ့ Blocks တိုးတက်မှုတွေက ဒီစက်ပေါ်မှာ၊ သင့်အကောင့်အောက်မှာ ရှိပါတယ်။',
+  'Your progress is saved on this device.': 'သင့်တိုးတက်မှုတွေကို ဒီစက်ပေါ်မှာ သိမ်းထားပါတယ်။',
+  'Your next level': 'နောက်အဆင့်',
+  'Target score': 'ပစ်မှတ်ရမှတ်', 'All levels': 'အဆင့်အားလုံး',
+  'Levels completed': 'ပြီးပြီတဲ့ အဆင့်များ', 'Best score': 'အကောင်းဆုံး ရမှတ်', 'Total XP': 'စုစုပေါင်း XP',
+  'Board theme': 'ဘုတ် အပြင်အဆင်', 'Change theme': 'အပြင်အဆင် ပြောင်းမယ်', 'Change': 'ပြောင်းမယ်',
+  '500 levels. Reach the target score to unlock the next one. The board grows by one square every 20 levels, up to 12x12.': 'အဆင့် ၅၀၀။ ပစ်မှတ်ရမှတ် ရောက်ရင် နောက်အဆင့် ပွင့်ပါတယ်။ အဆင့် ၂၀ တိုင်းမှာ ဘုတ်က တစ်ကွက် ကြီးလာပြီး 12x12 အထိ ရောက်ပါတယ်။',
+  'Score': 'ရမှတ်', 'Target': 'ပစ်မှတ်', 'Best': 'အကောင်းဆုံး',
+  'Target progress': 'ပစ်မှတ် တိုးတက်မှု',
+  'Drag a piece onto the board, or tap a piece then tap the board. Fill a full row or column to clear it.': 'အပိုင်းတစ်ခုကို ဘုတ်ပေါ် ဆွဲချပါ၊ ဒါမှမဟုတ် အပိုင်းကို နှိပ်ပြီး ဘုတ်ကို နှိပ်ပါ။ အတန်းဒါမှမဟုတ် ကော်လံ အပြည့်ဖြည့်ရင် ရှင်းသွားပါတယ်။',
+  '8x8 board': '8x8 ဘုတ်',
+  'Pick a look for your board. Free themes are ready right away, the rest unlock with XP you earn by playing.': 'ဘုတ်အတွက် အပြင်အဆင် ရွေးပါ။ အခမဲ့ အပြင်အဆင်တွေကို ချက်ချင်း သုံးနိုင်ပြီး ကျန်တာတွေကို ကစားပြီး ရတဲ့ XP နဲ့ ဖွင့်နိုင်ပါတယ်။',
+  'Your XP': 'သင့် XP',
+  'Free': 'အခမဲ့', 'Unlocked': 'ပွင့်ပြီးသား', 'Unlock for': 'ဖွင့်ဖို့', 'XP': 'XP',
+  'Not enough XP yet. Keep playing to earn more.': 'XP မလောက်သေးပါ။ ဆက်ကစားပြီး ထပ်ရယူပါ။',
+  'Theme unlocked:': 'အပြင်အဆင် ပွင့်သွားပါပြီ -', 'Theme changed to': 'အပြင်အဆင် ပြောင်းသွားပါပြီ -',
+  'Classic': 'ရိုးရာ', 'Dark': 'အမှောင်', 'Forest': 'တော', 'Ocean': 'သမုဒ္ဒရာ',
+  'Sunset': 'နေဝင်ချိန်', 'Christmas': 'ခရစ္စမတ်', 'Mint': 'ပူစီနံ', 'Peach': 'မက်မွန်',
+  'Sky': 'ကောင်းကင်', 'Rose': 'နှင်းဆီ',
+  'Level': 'အဆင့်', 'Levels done': 'ပြီးပြီတဲ့ အဆင့်များ', 'Games played': 'ကစားခဲ့တဲ့ ပွဲများ',
+  'Levels won': 'နိုင်ခဲ့တဲ့ အဆင့်များ', 'Current streak': 'လက်ရှိ ဆက်တိုက် ကစားမှု', 'days': 'ရက်',
+  'day': 'ရက်', 'Best level score': 'အဆင့်ရဲ့ အကောင်းဆုံး ရမှတ်',
+  'Level complete': 'အဆင့် ပြီးသွားပါပြီ', 'Game over': 'ဂိမ်း ပြီးသွားပါပြီ', 'Paused': 'ခဏရပ်ထားပါတယ်',
+  'Resume': 'ဆက်ကစားမယ်', 'Restart': 'အစက ပြန်ကစားမယ်', 'Quit to levels': 'အဆင့်တွေဆီ ပြန်မယ်',
+  'Next level': 'နောက်အဆင့်', 'Retry': 'ထပ်ကြိုးစားမယ်', 'Keep playing': 'ဆက်ကစားမယ်',
+  'XP earned': 'ရတဲ့ XP',
+  'You reached the target. Level unlocked.': 'ပစ်မှတ် ရောက်သွားပါပြီ။ နောက်အဆင့် ပွင့်သွားပါပြီ။',
+  'No piece fits. Try again.': 'ဘယ်အပိုင်းမှ မဝင်တော့ပါ။ ထပ်ကြိုးစားပါ။',
+  'Combo': 'ကွန်ဘို', 'lines cleared': 'လိုင်းတွေ ရှင်းသွားပါတယ်',
+  'Daily challenge': 'နေ့စဉ် စိန်ခေါ်မှု',
+  'Play today\'s daily level and earn bonus XP.': 'ဒီနေ့ရဲ့ နေ့စဉ် အဆင့်ကို ကစားပြီး အပို XP ရယူပါ။',
+  'Daily challenge done for today. Come back tomorrow.': 'ဒီနေ့ရဲ့ နေ့စဉ် စိန်ခေါ်မှု ပြီးသွားပါပြီ။ မနက်ဖြန် ပြန်လာပါ။',
+  'Daily bonus:': 'နေ့စဉ် အပို -',
+  'Your rank': 'သင့်အဆင့်အတန်း', 'Next rank': 'နောက် အဆင့်အတန်း', 'Max rank': 'အမြင့်ဆုံး အဆင့်အတန်း',
+  'Beginner': 'အစပြု', 'Apprentice': 'သင်ယူဆဲ', 'Skilled': 'ကျွမ်းကျင်',
+  'Expert': 'ပညာရှင်', 'Master': 'ဆရာ', 'Legend': 'ဒဏ္ဍာရီ', 'Grandmaster': 'မဟာဆရာ',
+  'How to play': 'ဘယ်လို ကစားရမလဲ',
+  'Drag a piece from the tray onto the board. Pieces never rotate, so plan where each one goes.': 'ဗန်းထဲက အပိုင်းတစ်ခုကို ဘုတ်ပေါ် ဆွဲချပါ။ အပိုင်းတွေက လှည့်လို့ မရပါဘူး၊ ဒါကြောင့် ဘယ်မှာ ချမလဲ စဉ်းစားပါ။',
+  'Fill a full row or column and it clears for points. Clear more than one line at once for a combo bonus.': 'အတန်း ဒါမှမဟုတ် ကော်လံ အပြည့်ဖြည့်ရင် ရှင်းသွားပြီး ရမှတ် ရပါတယ်။ လိုင်းတစ်ခုထက် ပိုရှင်းရင် ကွန်ဘို အပိုရမှတ် ရပါတယ်။',
+  'Reach the target score before you run out of moves. If no piece fits, the level ends.': 'ရွှေ့လို့ မရတော့ခင် ပစ်မှတ်ရမှတ် ရောက်အောင် လုပ်ပါ။ ဘယ်အပိုင်းမှ မဝင်တော့ရင် အဆင့် ပြီးသွားပါတယ်။',
+  'Win a level to unlock the next one and earn XP. Spend XP on board themes.': 'အဆင့်တစ်ခု နိုင်ရင် နောက်အဆင့် ပွင့်ပြီး XP ရပါတယ်။ XP ကို ဘုတ် အပြင်အဆင်တွေ ဝယ်ဖို့ သုံးနိုင်ပါတယ်။',
+  'Skip': 'ကျော်မယ်', 'Next': 'နောက်တစ်ခု', 'Start playing': 'စကစားမယ်',
+  'Locked': 'သော့ခတ်ထားပါတယ်', 'Completed': 'ပြီးပါပြီ', 'Current': 'လက်ရှိ',
+  'Pick a board theme, manage sound, replay the tutorial, and clear everything if you ever need to start over.': 'ဘုတ် အပြင်အဆင် ရွေးပါ၊ အသံ စီမံပါ၊ သင်ခန်းစာ ပြန်ကြည့်ပါ၊ အစက ပြန်စချင်ရင် အားလုံး ရှင်းနိုင်ပါတယ်။',
+  'Sound': 'အသံ', 'Short blips when you place a piece or clear a line.': 'အပိုင်းချတဲ့အခါ ဒါမှမဟုတ် လိုင်းရှင်းတဲ့အခါ အသံတိုလေးတွေ မြည်ပါတယ်။',
+  'Sound on': 'အသံ ဖွင့်ထားတယ်', 'Sound off': 'အသံ ပိတ်ထားတယ်',
+  'Replay the guided tutorial.': 'လမ်းညွှန် သင်ခန်းစာကို ပြန်ကြည့်ပါ။', 'Replay tutorial': 'သင်ခန်းစာ ပြန်ကြည့်မယ်',
+  'Open account': 'အကောင့်ကို ကြည့်မယ်',
+  'Your data stays on this device': 'သင့်ဒေတာက ဒီစက်ပေါ်မှာပဲ ရှိပါတယ်',
+  'Your levels, XP, and account are saved in this browser only. Nothing is sent to a server.': 'သင့်အဆင့်တွေ၊ XP နဲ့ အကောင့်ကို ဒီ browser ထဲမှာပဲ သိမ်းထားပါတယ်။ ဆာဗာကို ဘာမှမပို့ပါဘူး။',
+  'Clear all data': 'ဒေတာ အားလုံး ရှင်းမယ်',
+  'Delete every level, XP, theme, coffee record and account from this device. This cannot be undone.': 'ဒီစက်ပေါ်က အဆင့်၊ XP၊ အပြင်အဆင်၊ ကော်ဖီမှတ်တမ်း၊ အကောင့် အားလုံးကို ဖျက်မယ်။ ပြန်မရနိုင်ပါ။',
+  'Clear data': 'ဒေတာ ရှင်းမယ်', 'About': 'အကြောင်း',
+  'All data cleared.': 'ဒေတာ အားလုံး ရှင်းပြီးပါပြီ။',
+  'Are you sure you want to delete all data? This cannot be undone.': 'ဒေတာ အားလုံး ဖျက်မှာ သေချာလား။ ပြန်မရနိုင်ပါ။',
+  'Contact us': 'ဆက်သွယ်ရန်', 'Ask us anything, we will get back to you.': 'ဘာမဆို မေးနိုင်ပါတယ်၊ ပြန်ဖြေပေးပါမယ်။',
+  'Questions, or a coffee to keep NES:Blocks free.': 'မေးစရာရှိရင် မေးပါ၊ NES:Blocks ကို အခမဲ့ ဆက်သုံးနိုင်အောင် ကော်ဖီတစ်ခွက် ဝယ်ပေးနိုင်ပါတယ်။',
+  'Your name (optional)': 'သင့်နာမည် (မထည့်လည်းရ)', 'Your question': 'သင့်မေးခွန်း',
+  'Write your question here': 'မေးခွန်းကို ဒီမှာ ရေးပါ', 'Send': 'ပို့မယ်',
+  'Message us on Telegram': 'Telegram မှာ စာပို့ပါ', 'Email us': 'အီးမေးလ် ပို့ပါ',
+  'Your question opens in Telegram. Nothing is sent from this app.': 'သင့်မေးခွန်းက Telegram မှာ ပွင့်ပါတယ်။ ဒီအက်ပ်က ဘာမှမပို့ပါဘူး။',
+  'Email': 'အီးမေးလ်',
+  'Buy the creator a cup of coffee': 'ဖန်တီးသူကို ကော်ဖီတစ်ခွက် ဝယ်ပေးပါ',
+  'Help keep NES:Blocks free with a cup of coffee.': 'ကော်ဖီတစ်ခွက်နဲ့ NES:Blocks ကို အခမဲ့ ဆက်ထားနိုင်အောင် ကူညီပါ။',
+  'Your coffee': 'သင့်ကော်ဖီ',
+  'Coffee amount (MMK, optional)': 'ကော်ဖီဈေးနှုန်း (ကျပ်၊ မထည့်လည်းရ)', 'Payment screenshot': 'ငွေပေးချေမှု screenshot',
+  'Choose a screenshot': 'Screenshot ရွေးပါ', 'No file chosen': 'ဖိုင်မရွေးရသေးပါ', 'Buy the coffee': 'ကော်ဖီ ဝယ်မယ်',
+  'Nothing is sent to a server. Your coffees are saved only on this device.': 'ဆာဗာကို ဘာမှမပို့ပါဘူး။ သင့်ကော်ဖီတွေကို ဒီစက်ပေါ်မှာပဲ သိမ်းထားပါတယ်။',
+  'Brewing your cup of coffee...': 'ကော်ဖီတစ်ခွက် ဖျော်နေပါတယ်...', 'Thanks for the coffee': 'ကော်ဖီအတွက် ကျေးဇူးတင်ပါတယ်',
+  'Coffee saved.': 'ကော်ဖီ သိမ်းပြီးပါပြီ။', 'Send the screenshot on Telegram': 'Screenshot ကို Telegram မှာ ပို့ပါ',
+  'Buy another coffee': 'နောက်တစ်ခွက် ဝယ်မယ်', 'Your coffees': 'သင့်ကော်ဖီများ',
+  'Use KBZPay Scan to pay me': 'KBZPay Scan နဲ့ ပေးချေပါ',
+  'Please write your question first.': 'မေးခွန်းကို အရင် ရေးပါ။',
+  'Please choose a screenshot first.': 'Screenshot ကို အရင် ရွေးပါ။',
+  'Thank you, your coffee was saved.': 'ကျေးဇူးတင်ပါတယ်၊ ကော်ဖီ သိမ်းပြီးပါပြီ။',
+  'No coffees yet.': 'ကော်ဖီ မရှိသေးပါ။',
+  'Your first coffee will show up here.': 'သင့်ရဲ့ ပထမဆုံး ကော်ဖီက ဒီမှာ ပြပါမယ်။',
+  'Create an account': 'အကောင့် ဖွင့်မယ်', 'Sign in': 'ဝင်မယ်', 'Sign up': 'အကောင့် ဖွင့်မယ်', 'Sign out': 'ထွက်မယ်',
+  'Name': 'နာမည်', 'Phone or email': 'ဖုန်း ဒါမှမဟုတ် အီးမေးလ်', 'Password': 'စကားဝှက်',
+  'Already have an account? Sign in': 'အကောင့် ရှိပြီးသားလား? ဝင်မယ်', 'No account yet? Sign up': 'အကောင့် မရှိသေးဘူးလား? ဖွင့်မယ်',
+  'Please enter your name.': 'နာမည်ကို ထည့်ပါ။', 'Please enter your phone or email.': 'ဖုန်း ဒါမှမဟုတ် အီးမေးလ်ကို ထည့်ပါ။',
+  'Password must be at least 4 characters.': 'စကားဝှက်က အနည်းဆုံး ၄ လုံး ရှိရပါမယ်။',
+  'An account with this phone or email already exists.': 'ဒီဖုန်း ဒါမှမဟုတ် အီးမေးလ်နဲ့ အကောင့် ရှိပြီးသားပါ။',
+  'No account found for this phone or email.': 'ဒီဖုန်း ဒါမှမဟုတ် အီးမေးလ်နဲ့ အကောင့် မတွေ့ပါ။',
+  'Wrong password.': 'စကားဝှက် မှားနေပါတယ်။',
+  'Account created. Welcome.': 'အကောင့် ဖွင့်ပြီးပါပြီ။ ကြိုဆိုပါတယ်။', 'Welcome back.': 'ပြန်လည်ကြိုဆိုပါတယ်။', 'Signed out.': 'ထွက်ပြီးပါပြီ။',
+  'Guest': 'ဧည့်သည်', 'Signed in as': 'ဝင်ထားတာ',
+  'Playing as guest. Create an account to keep your progress under your name.': 'ဧည့်သည်အနေနဲ့ ကစားနေပါတယ်။ သင့်နာမည်နဲ့ တိုးတက်မှု သိမ်းထားဖို့ အကောင့် ဖွင့်ပါ။',
+  'This account lives only on this device. Sign up again on another phone to use it there.': 'ဒီအကောင့်က ဒီစက်ပေါ်မှာပဲ ရှိပါတယ်။ တခြားဖုန်းမှာ သုံးချင်ရင် အဲဒီဖုန်းမှာ ထပ်ဖွင့်ပါ။',
+  'Choose your avatar': 'ကိုယ့် avatar ရွေးပါ',
+  'Fox': 'မြေခွေး', 'Panda': 'ပန်ဒါ', 'Cat': 'ကြောင်', 'Owl': 'ဇီးကွက်', 'Rabbit': 'ယုန်', 'Tiger': 'ကျား', 'Frog': 'ဖား', 'Bird': 'ငှက်',
+  'Board themes': 'ဘုတ်အပြင်အဆင်များ',
+  'Playing as guest. Create an account to keep records under your name.': 'ဧည့်သည်အနေဖြင့် ကစားနေပါသည်။ သင့်အမည်ဖြင့် မှတ်တမ်းထားရန် အကောင့်ဖွင့်ပါ။',
+  'You are responsible for the accounts you create and the data you save on this device.': 'သင်ဖွင့်ထားသော အကောင့်များနှင့် ဤစက်ပေါ်တွင် သိမ်းဆည်းထားသော ဒေတာများအတွက် သင်တာဝန်ရှိပါသည်။',
+  'Your records stay on this device, nothing is sent to a server.': 'သင့်မှတ်တမ်းများသည် ဤစက်ပေါ်တွင်သာ သိမ်းဆည်းထားပြီး ဆာဗာသို့ ပေးပို့ခြင်းမရှိပါ။',
+  'board': 'ဘုတ်',
+};
+function t(key) {
+  const dict = settings.lang === 'my' ? I18N_MY : I18N_EN;
+  return dict[key] != null ? dict[key] : key;
+}
+function applyLang(lang, forMaintenanceOnly) {
+  settings.lang = lang === 'my' ? 'my' : 'en';
+  document.documentElement.lang = settings.lang;
+  $$('#langSeg button').forEach(b => b.classList.toggle('on', b.getAttribute('data-lang') === settings.lang));
+  if (!forMaintenanceOnly) {
+    $$('[data-i18n]').forEach(el => {
+      if (el.closest('[data-no-i18n]')) return;
+      const key = el.getAttribute('data-i18n');
+      el.textContent = t(key);
+    });
+    $$('[data-i18n-ph]').forEach(el => {
+      if (el.closest('[data-no-i18n]')) return;
+      el.setAttribute('placeholder', t(el.getAttribute('data-i18n-ph')));
+    });
+  }
+  const mTimer = $('#maintenanceTimer');
+  if (mTimer && MAINTENANCE) { /* timer text refreshes on next tick */ }
+  saveSettingsNow();
+}
+function applyTheme() {
+  document.documentElement.classList.toggle('dark', settings.theme === 'dark');
+  const moon = $('#themeIconMoon'), sun = $('#themeIconSun');
+  if (moon) moon.classList.toggle('hidden', settings.theme === 'dark');
+  if (sun) sun.classList.toggle('hidden', settings.theme !== 'dark');
+  saveSettingsNow();
+}
+
+/* ---------------- Toast ---------------- */
+function toast(msg) {
+  const wrap = $('#toastWrap');
+  if (!wrap) return;
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(() => { el.remove(); }, 3200);
+}
+
+/* ---------------- Router ---------------- */
+const ROUTES = ['home', 'levels', 'play', 'themes', 'account', 'settings', 'terms', 'cookies', 'support', 'patchnotes'];
+let currentRoute = 'home';
+function route() {
+  const hash = (location.hash || '#home').replace(/^#/, '');
+  const name = ROUTES.indexOf(hash) >= 0 ? hash : 'home';
+  currentRoute = name;
+  $$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
+  $$('[data-nav]').forEach(a => a.classList.toggle('on', a.getAttribute('data-nav') === name));
+  window.scrollTo(0, 0);
+  if (name === 'home') Home.render();
+  if (name === 'levels') Levels.render();
+  if (name === 'play') Game.onShow();
+  if (name === 'themes') Themes.render();
+  if (name === 'settings') Settings.render();
+  if (name === 'support') Coffee.renderList();
+  if (name === 'patchnotes') renderPatchNotes();
+  if (name === 'account') Account.render();
+}
+
+/* ---------------- Loading screen ---------------- */
+function setBootProgress(p) {
+  const f = $('#bootBarFill');
+  if (f) f.style.width = Math.min(100, Math.max(0, p)) + '%';
+}
+function hideBootLoader() {
+  const el = $('#bootLoader');
+  if (el) el.classList.add('boot-done');
+}
+function finishBoot() {
+  setBootProgress(100);
+  setTimeout(hideBootLoader, 350);
+}
+
+/* ---------------- Terms gate ---------------- */
+function showTermsGate() {
+  const g = $('#termsGate');
+  if (g) { g.classList.remove('hidden'); }
+}
+function hideTermsGate() {
+  const g = $('#termsGate');
+  if (g) { g.classList.add('hidden'); }
+}
+function updateTermsGate() {
+  if (settings.termsAccepted && settings.termsVersion === TERMS_VERSION) return false;
+  showTermsGate();
+  return true;
+}
+function setTermsReading(on) {
+  const g = $('#termsGate');
+  if (!g) return;
+  if (on) g.classList.add('hidden');
+  else if (!settings.termsAccepted) g.classList.remove('hidden');
+}
+
+/* ---------------- What's New ---------------- */
+function openWhatsNew(versions) {
+  const m = $('#whatsNewModal');
+  if (!m) return;
+  const vers = versions && versions.length ? versions : [APP_VERSION];
+  const ver = vers[vers.length - 1];
+  $('#wnTitleVer').textContent = 'v' + ver;
+  $('#wnBody').innerHTML = vers.map(v =>
+    '<p class="wn-ver">v' + esc(v) + '</p><ul>' +
+    (WHATS_NEW[v] || []).map(b => '<li>' + esc(b) + '</li>').join('') + '</ul>'
+  ).join('');
+  m.classList.remove('hidden');
+}
+function closeWhatsNew() {
+  const m = $('#whatsNewModal');
+  if (m) m.classList.add('hidden');
+  settings.lastSeenVersion = APP_VERSION;
+  saveSettingsNow();
+}
+/* ---------------- Patch Notes ---------------- */
+function renderPatchNotes() {
+  const el = $('#patchNotesList');
+  if (!el) return;
+  const vers = Object.keys(WHATS_NEW).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+  el.innerHTML = '<div class="pn-timeline">' + vers.map((v, i) =>
+    '<div class="pn-item' + (i === 0 ? ' latest' : '') + '">' +
+    '<span class="pn-dot" aria-hidden="true"></span>' +
+    '<div class="pn-head"><span class="pn-ver">v' + esc(v) + '</span>' +
+    (i === 0 ? '<span class="pn-latest">' + esc(t('Latest')) + '</span>' : '') +
+    '<span class="pn-date">' + esc(PATCH_DATES[v] || '') + '</span></div>' +
+    '<ul class="pn-bullets">' +
+    (WHATS_NEW[v] || []).map(b => '<li>' + esc(b) + '</li>').join('') + '</ul></div>'
+  ).join('') + '</div>';
+}
+function maybeShowWhatsNew() {
+  if (settings.lastSeenVersion !== APP_VERSION && WHATS_NEW[APP_VERSION]) {
+    openWhatsNew([APP_VERSION]);
+  }
+}
+function renderVersion() {
+  const v = 'NES:Blocks v' + APP_VERSION;
+  const f = $('#footerVersion');
+  if (f) f.textContent = v;
+  const s = $('#settingsVersion');
+  if (s) s.textContent = v;
+}
+
+/* ---------------- Maintenance timer ---------------- */
+function startMaintenanceTimer() {
+  const el = $('#maintenanceTimer');
+  if (!el) return;
+  let left = 600, iv = null;
+  const tick = () => {
+    if (left <= 0) {
+      el.textContent = t('Almost done, checking...');
+      el.classList.add('checking');
+      clearInterval(iv);
+      setTimeout(() => location.reload(), 3000);
+      return;
+    }
+    const m = Math.floor(left / 60), s = left % 60;
+    el.textContent = t('Back in about') + ' ' + m + ':' + String(s).padStart(2, '0');
+    left--;
+  };
+  tick();
+  iv = setInterval(tick, 1000);
+}
+/* ---------------- Lofi while you wait (maintenance screen) ---------------- */
+const LOFI_TRACKS = [
+  { title: 'Tokyo Lofi', artist: 'ZephiraMusic', url: 'https://cdn.pixabay.com/download/audio/2026/09/16/audio_d11dc204cf.mp3?filename=zephiramusic-tokyo-lofi-604786.mp3' },
+  { title: 'Lofi', artist: 'Sub_Clair', url: 'https://cdn.pixabay.com/download/audio/2026/08/15/audio_7249b5f798.mp3?filename=sub_clair-lofi-586095.mp3' },
+  { title: 'Lofi Music', artist: 'BLESKSOUND', url: 'https://cdn.pixabay.com/download/audio/2026/11/29/audio_485b046643.mp3?filename=blesksound-lofi-music-643774.mp3' }
+];
+let lofiIndex = 0, lofiErrs = 0;
+function lofiUpdateBtn(playing) {
+  const b = $('#lofiPlayBtn');
+  if (!b) return;
+  b.innerHTML = playing
+    ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7 5h3.5v14H7z"/><path d="M13.5 5H17v14h-3.5z"/></svg>'
+    : '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
+  b.setAttribute('aria-label', playing ? 'Pause lofi' : 'Play lofi');
+}
+function lofiLoad(i) {
+  const a = $('#lofiAudio'), n = $('#lofiTrackName');
+  if (!a) return;
+  lofiIndex = ((i % LOFI_TRACKS.length) + LOFI_TRACKS.length) % LOFI_TRACKS.length;
+  const tr = LOFI_TRACKS[lofiIndex];
+  if (a.getAttribute('src') !== tr.url) a.setAttribute('src', tr.url);
+  if (n) n.textContent = tr.title + ' · ' + tr.artist;
+}
+function lofiPlay() {
+  const a = $('#lofiAudio');
+  if (!a) return;
+  const p = a.play();
+  if (p && p.catch) p.catch(() => { /* autoplay blocked until a tap */ });
+}
+function initLofi() {
+  const a = $('#lofiAudio'), playBtn = $('#lofiPlayBtn'), nextBtn = $('#lofiNextBtn');
+  if (!a || !playBtn) return;
+  a.volume = 0.7;
+  lofiLoad(0);
+  playBtn.addEventListener('click', () => { if (a.paused) lofiPlay(); else a.pause(); });
+  if (nextBtn) nextBtn.addEventListener('click', () => { lofiLoad(lofiIndex + 1); lofiPlay(); });
+  a.addEventListener('play', () => lofiUpdateBtn(true));
+  a.addEventListener('pause', () => lofiUpdateBtn(false));
+  a.addEventListener('playing', () => { lofiErrs = 0; });
+  a.addEventListener('ended', () => { lofiLoad(lofiIndex + 1); lofiPlay(); });
+  a.addEventListener('error', () => {
+    lofiErrs++;
+    if (lofiErrs >= LOFI_TRACKS.length) { const n = $('#lofiTrackName'); if (n) n.textContent = t('Music unavailable right now'); return; }
+    lofiLoad(lofiIndex + 1); lofiPlay();
+  });
+  lofiPlay();
+}
+
+return {
+  $, $$, esc, uid, fmtKs, parseAmount, todayISO, monthKey, monthName, fmtDate, daysAgoISO,
+  settings, saveSettingsNow, t, applyLang, applyTheme, toast, route, currentRoute: () => currentRoute,
+  setBootProgress, hideBootLoader, finishBoot,
+  showTermsGate, hideTermsGate, updateTermsGate, setTermsReading,
+  openWhatsNew, closeWhatsNew, maybeShowWhatsNew, renderVersion,
+  startMaintenanceTimer, initLofi, APP_VERSION, TERMS_VERSION, MAINTENANCE, WHATS_NEW,
+  ROUTES
+};
+})();
+
+/* ---------------- Icons: one matching SVG set, stroke 2, round caps ---------------- */
+const Icons = (() => {
+  const svg = (inner, size) => '<svg viewBox="0 0 24 24" width="' + (size || 20) + '" height="' + (size || 20) + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + inner + '</svg>';
+  const trophy = '<path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4"/><path d="M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/>';
+  const flame = '<path d="M12 22c4.4 0 7-2.8 7-6.5 0-3-2-5.5-3.5-7C14 6.5 13 5 13 2c-3 2-4.5 4.5-4.5 7 0 0-1.5-1-2-2.5C5 8.5 5 11 5 13c0 5 2.6 9 7 9z"/>';
+  const calendar = '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/>';
+  const star = '<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z"/>';
+  const lock = '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>';
+  const check = '<path d="M20 6L9 17l-5-5"/>';
+  const target = '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>';
+  const blocks = '<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/>';
+  const play = '<path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/>';
+  const pause = '<path d="M7 5h3.5v14H7z" fill="currentColor" stroke="none"/><path d="M13.5 5H17v14h-3.5z" fill="currentColor" stroke="none"/>';
+  const pencil = '<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/>';
+  const trash = '<path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/>';
+  const coffee = '<path d="M4 9h13v7a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M17 10h1a3.5 3.5 0 0 1 0 7h-1"/><path d="M8 2.5c0 1.2 1.2 1.2 1.2 2.4"/><path d="M12.5 2.5c0 1.2 1.2 1.2 1.2 2.4"/>';
+  return {
+    icon: svg,
+    trophy: (s) => svg(trophy, s || 22), flame: (s) => svg(flame, s || 22),
+    calendar: (s) => svg(calendar, s || 22), star: (s) => svg(star, s || 22),
+    lock: (s) => svg(lock, s || 22), check: (s) => svg(check, s || 22),
+    target: (s) => svg(target, s || 22), blocks: (s) => svg(blocks, s || 22),
+    play: (s) => svg(play, s || 22), pause: (s) => svg(pause, s || 22),
+    pencil: () => svg(pencil, 17), trash: () => svg(trash, 17), coffee: (s) => svg(coffee, s || 22)
+  };
+})();
+
+/* ---------------- Store: IndexedDB with localStorage fallback ---------------- */
+const Store = (() => {
+  const DB_NAME = 'nes-blocks-db';
+  const DB_VERSION = 1;
+  const LS_PROGRESS = 'nes_blocks_progress';
+  const LS_COFFEE = 'nes_blocks_coffees';
+  const LS_ACCOUNTS = 'nes_blocks_accounts';
+  let db = null, useLS = false, ready = false;
+  let readyResolve;
+  const readyPromise = new Promise(r => { readyResolve = r; });
+  function lsKey(storeName) {
+    if (storeName === 'accounts') return LS_ACCOUNTS;
+    if (storeName === 'coffees') return LS_COFFEE;
+    return LS_PROGRESS;
+  }
+  function lsGet(key) {
+    try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { return []; }
+  }
+  function lsSet(key, arr) {
+    try { localStorage.setItem(key, JSON.stringify(arr)); } catch (e) { /* ignore */ }
+  }
+  function init() {
+    if (!('indexedDB' in window)) { useLS = true; ready = true; readyResolve(); return readyPromise; }
+    let opened = false;
+    const timer = setTimeout(() => {
+      if (!opened) { useLS = true; ready = true; readyResolve(); }
+    }, 1500);
+    let req;
+    try { req = indexedDB.open(DB_NAME, DB_VERSION); } catch (e) { clearTimeout(timer); useLS = true; ready = true; readyResolve(); return readyPromise; }
+    req.onupgradeneeded = () => {
+      const d = req.result;
+      if (!d.objectStoreNames.contains('progress')) d.createObjectStore('progress', { keyPath: 'id' });
+      if (!d.objectStoreNames.contains('coffees')) d.createObjectStore('coffees', { keyPath: 'id' });
+      if (!d.objectStoreNames.contains('accounts')) d.createObjectStore('accounts', { keyPath: 'id' });
+    };
+    req.onsuccess = () => { opened = true; clearTimeout(timer); db = req.result; ready = true; readyResolve(); };
+    req.onerror = () => { opened = true; clearTimeout(timer); useLS = true; ready = true; readyResolve(); };
+    return readyPromise;
+  }
+  function idbOp(storeName, mode, fn) {
+    return new Promise((resolve, reject) => {
+      let tx;
+      try { tx = db.transaction(storeName, mode); } catch (e) { reject(e); return; }
+      const st = tx.objectStore(storeName);
+      let req;
+      try { req = fn(st); } catch (e) { reject(e); return; }
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  async function getAll(storeName) {
+    await readyPromise;
+    if (useLS) return lsGet(lsKey(storeName));
+    try { return (await idbOp(storeName, 'readonly', st => st.getAll())) || []; }
+    catch (e) { return lsGet(lsKey(storeName)); }
+  }
+  async function get(storeName, id) {
+    await readyPromise;
+    if (useLS) return lsGet(lsKey(storeName)).find(x => x.id === id) || null;
+    try { return (await idbOp(storeName, 'readonly', st => st.get(id))) || null; }
+    catch (e) { return lsGet(lsKey(storeName)).find(x => x.id === id) || null; }
+  }
+  async function put(storeName, item) {
+    await readyPromise;
+    if (useLS) {
+      const arr = lsGet(lsKey(storeName));
+      const i = arr.findIndex(x => x.id === item.id);
+      if (i >= 0) arr[i] = item; else arr.push(item);
+      lsSet(lsKey(storeName), arr);
+      return;
+    }
+    try { await idbOp(storeName, 'readwrite', st => st.put(item)); }
+    catch (e) {
+      const arr = lsGet(lsKey(storeName));
+      const i = arr.findIndex(x => x.id === item.id);
+      if (i >= 0) arr[i] = item; else arr.push(item);
+      lsSet(lsKey(storeName), arr);
+    }
+  }
+  async function remove(storeName, id) {
+    await readyPromise;
+    if (useLS) {
+      const key = lsKey(storeName);
+      lsSet(key, lsGet(key).filter(x => x.id !== id));
+      return;
+    }
+    try { await idbOp(storeName, 'readwrite', st => st.delete(id)); }
+    catch (e) {
+      const key = lsKey(storeName);
+      lsSet(key, lsGet(key).filter(x => x.id !== id));
+    }
+  }
+  async function clearAll() {
+    await readyPromise;
+    if (useLS) { lsSet(LS_PROGRESS, []); lsSet(LS_COFFEE, []); lsSet(LS_ACCOUNTS, []); return; }
+    try { await idbOp('progress', 'readwrite', st => st.clear()); } catch (e) {}
+    try { await idbOp('coffees', 'readwrite', st => st.clear()); } catch (e) {}
+    try { await idbOp('accounts', 'readwrite', st => st.clear()); } catch (e) {}
+    lsSet(LS_PROGRESS, []); lsSet(LS_COFFEE, []); lsSet(LS_ACCOUNTS, []);
+  }
+  return { init, ready: () => readyPromise, getAll, get, put, remove, clearAll, usingFallback: () => useLS };
+})();
+
+/* ---------------- Avatars: 8 animal faces, same set as NES:Sudoku ---------------- */
+const Avatars = (() => {
+  const wrap = inner => '<svg viewBox="0 0 48 48" fill="none" aria-hidden="true">' + inner + '</svg>';
+  const fox = wrap(
+    '<path d="M10 16L6 4l12 6z" fill="#e07b39"/><path d="M38 16l4-12-12 6z" fill="#e07b39"/>' +
+    '<path d="M10 15l-2-7 7 4z" fill="#f6c9a8"/><path d="M38 15l2-7-7 4z" fill="#f6c9a8"/>' +
+    '<circle cx="24" cy="27" r="15" fill="#e07b39"/>' +
+    '<ellipse cx="24" cy="34" rx="8" ry="6" fill="#fff"/>' +
+    '<circle cx="18" cy="25" r="2.2" fill="#2b2118"/><circle cx="30" cy="25" r="2.2" fill="#2b2118"/>' +
+    '<path d="M22 32h4l-2 3.4z" fill="#2b2118"/>'
+  );
+  const panda = wrap(
+    '<circle cx="12" cy="11" r="6" fill="#2b2118"/><circle cx="36" cy="11" r="6" fill="#2b2118"/>' +
+    '<circle cx="24" cy="27" r="15" fill="#fff" stroke="#e5e0f1"/>' +
+    '<ellipse cx="17" cy="25" rx="4" ry="5.5" fill="#2b2118" transform="rotate(-15 17 25)"/>' +
+    '<ellipse cx="31" cy="25" rx="4" ry="5.5" fill="#2b2118" transform="rotate(15 31 25)"/>' +
+    '<circle cx="17.5" cy="24" r="1.8" fill="#fff"/><circle cx="30.5" cy="24" r="1.8" fill="#fff"/>' +
+    '<ellipse cx="24" cy="33" rx="3" ry="2.2" fill="#2b2118"/>' +
+    '<path d="M24 35v2.5M20.5 38.5c1 1.2 2.2 1.8 3.5 1.8s2.5-.6 3.5-1.8" stroke="#2b2118" stroke-width="1.6" stroke-linecap="round"/>'
+  );
+  const cat = wrap(
+    '<path d="M11 18L8 5l12 7z" fill="#8a7f9e"/><path d="M37 18l3-13-12 7z" fill="#8a7f9e"/>' +
+    '<path d="M11.5 16.5L9.8 8.5l6 4z" fill="#f6c9d8"/><path d="M36.5 16.5l1.7-8-6 4z" fill="#f6c9d8"/>' +
+    '<circle cx="24" cy="27" r="15" fill="#8a7f9e"/>' +
+    '<circle cx="18" cy="25" r="2.2" fill="#2b2118"/><circle cx="30" cy="25" r="2.2" fill="#2b2118"/>' +
+    '<path d="M22 31h4l-2 2.6z" fill="#e58aa5"/>' +
+    '<path d="M8 27h7M9 32l6-2M33 25h7M33 30l6 2" stroke="#cfc6e6" stroke-width="1.4" stroke-linecap="round"/>'
+  );
+  const owl = wrap(
+    '<path d="M11 14L7 4l9 6z" fill="#8b5e34"/><path d="M37 14l4-10-9 6z" fill="#8b5e34"/>' +
+    '<circle cx="24" cy="27" r="15" fill="#8b5e34"/>' +
+    '<circle cx="17.5" cy="25" r="6" fill="#fff"/><circle cx="30.5" cy="25" r="6" fill="#fff"/>' +
+    '<circle cx="17.5" cy="25" r="2.6" fill="#2b2118"/><circle cx="30.5" cy="25" r="2.6" fill="#2b2118"/>' +
+    '<path d="M24 29l-3.4 4h6.8z" fill="#f59e0b"/>' +
+    '<path d="M18 37c2 1.6 4 2.4 6 2.4s4-.8 6-2.4" stroke="#5b3a1a" stroke-width="1.6" stroke-linecap="round" fill="none"/>'
+  );
+  const rabbit = wrap(
+    '<ellipse cx="17" cy="11" rx="4.5" ry="10" fill="#b9b3c9"/><ellipse cx="31" cy="11" rx="4.5" ry="10" fill="#b9b3c9"/>' +
+    '<ellipse cx="17" cy="12" rx="2" ry="6.5" fill="#f6c9d8"/><ellipse cx="31" cy="12" rx="2" ry="6.5" fill="#f6c9d8"/>' +
+    '<circle cx="24" cy="29" r="14" fill="#cfc9dd"/>' +
+    '<circle cx="18.5" cy="27" r="2.2" fill="#2b2118"/><circle cx="29.5" cy="27" r="2.2" fill="#2b2118"/>' +
+    '<path d="M22 32h4l-2 2.6z" fill="#e58aa5"/>' +
+    '<path d="M22 35h4v3a2 2 0 0 1-4 0z" fill="#fff" stroke="#b9b3c9"/>'
+  );
+  const tiger = wrap(
+    '<path d="M11 18L8 5l12 7z" fill="#e07b39"/><path d="M37 18l3-13-12 7z" fill="#e07b39"/>' +
+    '<circle cx="24" cy="27" r="15" fill="#f59e0b"/>' +
+    '<path d="M14 18l4 1.5M34 18l-4 1.5M13 25h4M31 25h4M15 14l3 2M30 14l-3 2" stroke="#2b2118" stroke-width="1.8" stroke-linecap="round"/>' +
+    '<ellipse cx="24" cy="34" rx="8" ry="6" fill="#fff"/>' +
+    '<circle cx="18" cy="26" r="2.2" fill="#2b2118"/><circle cx="30" cy="26" r="2.2" fill="#2b2118"/>' +
+    '<path d="M22 32h4l-2 3.4z" fill="#e58aa5"/>'
+  );
+  const frog = wrap(
+    '<circle cx="15" cy="13" r="6.5" fill="#22c55e"/><circle cx="33" cy="13" r="6.5" fill="#22c55e"/>' +
+    '<circle cx="15" cy="13" r="3" fill="#fff"/><circle cx="33" cy="13" r="3" fill="#fff"/>' +
+    '<circle cx="15" cy="13" r="1.6" fill="#2b2118"/><circle cx="33" cy="13" r="1.6" fill="#2b2118"/>' +
+    '<circle cx="24" cy="28" r="15" fill="#22c55e"/>' +
+    '<circle cx="14" cy="24" r="3.5" fill="#86efac" opacity="0.7"/><circle cx="34" cy="24" r="3.5" fill="#86efac" opacity="0.7"/>' +
+    '<path d="M16 32c2.5 2.6 5.2 3.8 8 3.8s5.5-1.2 8-3.8" stroke="#14532d" stroke-width="1.8" stroke-linecap="round" fill="none"/>'
+  );
+  const bird = wrap(
+    '<path d="M24 6c1.5-2.5 4-3.5 6-3-.5 2.5-2.5 4-5 4.5" fill="#f59e0b"/>' +
+    '<circle cx="24" cy="26" r="15" fill="#38bdf8"/>' +
+    '<path d="M15 18c2-2.5 5-4 9-4" stroke="#0284c7" stroke-width="1.6" stroke-linecap="round" fill="none"/>' +
+    '<circle cx="18.5" cy="24" r="2.4" fill="#2b2118"/><circle cx="29.5" cy="24" r="2.4" fill="#2b2118"/>' +
+    '<path d="M24 29l-4 2.5c1.2 2 2.6 3 4 3s2.8-1 4-3z" fill="#f59e0b"/>' +
+    '<path d="M12 38c3 2 6 3 12 3s9-1 12-3" stroke="#0284c7" stroke-width="1.6" stroke-linecap="round" fill="none"/>'
+  );
+  const ALL = { fox: fox, panda: panda, cat: cat, owl: owl, rabbit: rabbit, tiger: tiger, frog: frog, bird: bird };
+  const KEYS = ['fox', 'panda', 'cat', 'owl', 'rabbit', 'tiger', 'frog', 'bird'];
+  function svgFor(key) { return ALL[key] || ALL.fox; }
+  return { svgFor: svgFor, KEYS: KEYS };
+})();
+
+/* ---------------- Account: on-device accounts, same system as NES:Sudoku ---------------- */
+const Account = (() => {
+  const { $, t, uid } = Core;
+  const SESSION_KEY = 'nes_blocks_session';
+  let current = null;
+  let formMode = 'signin';
+  function guestRecord() {
+    return { id: 'guest', name: '', contact: '', passHash: '', createdAt: '', avatar: 'fox', boardTheme: 'classic', themesSeen: [] };
+  }
+  function normalize(acc) {
+    if (!acc) return guestRecord();
+    if (Avatars.KEYS.indexOf(acc.avatar) < 0) acc.avatar = 'fox';
+    if (!acc.boardTheme) acc.boardTheme = 'classic';
+    if (!Array.isArray(acc.themesSeen)) acc.themesSeen = [];
+    return acc;
+  }
+  function normContact(s) { return String(s || '').trim().toLowerCase(); }
+  async function hashPassword(contact, password) {
+    const data = 'nes-blocks:' + normContact(contact) + ':' + password;
+    if (window.crypto && window.crypto.subtle) {
+      const digest = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(data));
+      return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    let h1 = 0x811c9dc5, h2 = 0x01000193;
+    for (let i = 0; i < data.length; i++) { h1 = Math.imul(h1 ^ data.charCodeAt(i), 16777619); h2 = Math.imul(h2 ^ data.charCodeAt(i), 16777619) >>> 0; }
+    return 'fnv:' + (h1 >>> 0).toString(16) + (h2 >>> 0).toString(16);
+  }
+  async function loadSession() {
+    let sessionId = null;
+    try { sessionId = localStorage.getItem(SESSION_KEY) || null; } catch (e) {}
+    if (sessionId) {
+      const acc = await Store.get('accounts', sessionId);
+      if (acc && acc.id !== 'guest') { current = normalize(acc); return; }
+    }
+    const guest = await Store.get('accounts', 'guest');
+    current = guest ? normalize(guest) : guestRecord();
+    if (!guest) await Store.put('accounts', current);
+  }
+  function get() { return current; }
+  function isGuest() { return !current || current.id === 'guest'; }
+  function accountId() { return current ? current.id : 'guest'; }
+  async function save() { if (current) await Store.put('accounts', current); }
+  async function setAvatar(key) {
+    if (!current || Avatars.KEYS.indexOf(key) < 0) return;
+    current.avatar = key;
+    await save();
+  }
+  /* Sign up / sign in / sign out, usable from the form and from tests.
+     Returns { ok: true } or { ok: false, error } with error 'exists',
+     'notfound' or 'wrongpass'. Callers reload the app after a change. */
+  async function signUp(name, contact, password) {
+    contact = normContact(contact);
+    const all = await Store.getAll('accounts');
+    if (all.some(a => a.id !== 'guest' && normContact(a.contact) === contact)) return { ok: false, error: 'exists' };
+    const rec = { id: uid(), name: name, contact: contact, passHash: await hashPassword(contact, password), createdAt: Core.todayISO(), avatar: 'fox', boardTheme: 'classic', themesSeen: [] };
+    await Store.put('accounts', rec);
+    current = rec;
+    try { localStorage.setItem(SESSION_KEY, rec.id); } catch (e) {}
+    return { ok: true };
+  }
+  async function signIn(contact, password) {
+    contact = normContact(contact);
+    const all = await Store.getAll('accounts');
+    const acc = all.find(a => a.id !== 'guest' && normContact(a.contact) === contact);
+    if (!acc) return { ok: false, error: 'notfound' };
+    if (acc.passHash !== await hashPassword(contact, password)) return { ok: false, error: 'wrongpass' };
+    current = normalize(acc);
+    try { localStorage.setItem(SESSION_KEY, acc.id); } catch (e) {}
+    return { ok: true };
+  }
+  async function signOut() {
+    try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+    formMode = 'signin';
+    const guestRec = await Store.get('accounts', 'guest');
+    current = guestRec ? normalize(guestRec) : guestRecord();
+    if (!guestRec) await Store.put('accounts', current);
+    return { ok: true };
+  }
+  /* One-time, idempotent: progress saved before accounts existed gets
+     accountId 'guest', so existing progress stays visible under guest. */
+  async function migrateLegacy() {
+    const progs = await Store.getAll('progress');
+    for (const x of progs) { if (!x.accountId) { x.accountId = 'guest'; await Store.put('progress', x); } }
+    const coffees = await Store.getAll('coffees');
+    for (const c of coffees) { if (!c.accountId) { c.accountId = 'guest'; await Store.put('coffees', c); } }
+  }
+  async function stats() {
+    const p = Progress.get();
+    if (!p) return { games: 0, wins: 0, levelsDone: 0, xp: 0, streak: 0, best: 0 };
+    return { games: p.games || 0, wins: p.wins || 0, levelsDone: Progress.levelsDone(), xp: p.xp || 0, streak: p.streakCount || 0, best: Progress.bestScore() };
+  }
+  function renderHome() {
+    const av = $('#homeAccountAvatar'), nm = $('#homeAccountName'), sub = $('#homeAccountSub');
+    if (av && nm && sub) {
+      const guest = isGuest();
+      av.innerHTML = Avatars.svgFor((current && current.avatar) || 'fox');
+      nm.textContent = guest ? t('Guest') : current.name;
+      sub.textContent = guest ? t('Your progress is saved on this device.') : t('Signed in as') + ' ' + current.contact;
+    }
+    const ssub = $('#settingsAccountSub');
+    if (ssub) ssub.textContent = current && !isGuest() ? (t('Signed in as') + ' ' + current.contact) : t('Guest');
+  }
+  let renderSeq = 0;
+  async function render() {
+    const body = $('#accountBody');
+    if (!body || !current) return;
+    /* Only the latest render wins: an older render that was waiting on
+       stats must not wipe a newer form the user is already typing in. */
+    const mySeq = ++renderSeq;
+    const guest = isGuest();
+    const st = await stats();
+    if (mySeq !== renderSeq) return;
+    /* Capture typed values here, after the await: a second render can
+       run while this one waits, and capturing early would restore
+       empty values over what the user just typed. */
+    const prev = {};
+    ['accName', 'accContact', 'accPass'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) prev[id] = el.value;
+    });
+    const profileHtml =
+      '<div class="card player-card">' +
+      '<div class="player-card-top"><span class="player-avatar">' + Avatars.svgFor(current.avatar || 'fox') + '</span>' +
+      '<div><h2>' + Core.esc(guest ? t('Guest') : current.name) + '</h2><p class="note">' + (guest ? Core.esc(t('Playing as guest. Create an account to keep records under your name.')) : Core.esc(t('Signed in as')) + ' ' + Core.esc(current.contact)) + '</p></div></div>' +
+      '<div class="player-card-stats">' +
+      '<div class="player-stat"><p class="ps-label">' + Core.esc(t('Games played')) + '</p><p class="ps-value num">' + st.games + '</p></div>' +
+      '<div class="player-stat"><p class="ps-label">' + Core.esc(t('Levels won')) + '</p><p class="ps-value num">' + st.wins + '</p></div>' +
+      '<div class="player-stat"><p class="ps-label">' + Core.esc(t('Levels completed')) + '</p><p class="ps-value num">' + st.levelsDone + ' / 500</p></div>' +
+      '<div class="player-stat"><p class="ps-label">' + Core.esc(t('Total XP')) + '</p><p class="ps-value num">' + st.xp + '</p></div>' +
+      '<div class="player-stat"><p class="ps-label">' + Core.esc(t('Current streak')) + '</p><p class="ps-value num">' + st.streak + ' ' + Core.esc(t(st.streak === 1 ? 'day' : 'days')) + '</p></div>' +
+      '<div class="player-stat"><p class="ps-label">' + Core.esc(t('Best score')) + '</p><p class="ps-value num">' + st.best + '</p></div>' +
+      '</div>' +
+      '<div class="toolbar-row" style="margin-top: 16px;">' +
+      (guest ? '' : '<button class="btn ghost" type="button" id="accSignOutBtn">' + Core.esc(t('Sign out')) + '</button>') +
+      '<a class="btn" href="#levels">' + Core.esc(t('Levels')) + '</a></div>' +
+      '<p class="note" style="margin-top: 14px;">' + Core.esc(t('This account lives only on this device. Sign up again on another phone to use it there.')) + '</p>' +
+      '</div>' +
+      '<div class="section"><div class="section-head"><h2>' + Core.esc(t('Choose your avatar')) + '</h2></div>' +
+      '<div class="avatar-grid" id="avatarGrid">' +
+      Avatars.KEYS.map(k =>
+        '<button type="button" class="avatar-pick' + ((current.avatar || 'fox') === k ? ' on' : '') + '" data-avatar="' + k + '" aria-label="' + Core.esc(t(k.charAt(0).toUpperCase() + k.slice(1))) + '">' + Avatars.svgFor(k) + '<span class="av-name">' + Core.esc(t(k.charAt(0).toUpperCase() + k.slice(1))) + '</span></button>'
+      ).join('') +
+      '</div></div>';
+    if (guest) {
+      const isSignup = formMode === 'signup';
+      body.innerHTML =
+        '<div class="card account-card">' +
+        '<div class="account-head"><span class="account-avatar">?</span><div><h2>' + Core.esc(t(isSignup ? 'Create an account' : 'Sign in')) + '</h2>' +
+        '<p class="note">' + Core.esc(t('This account lives only on this device. Sign up again on another phone to use it there.')) + '</p></div></div>' +
+        '<div class="field"' + (isSignup ? '' : ' style="display:none;"') + '><label class="lbl" for="accName">' + Core.esc(t('Name')) + '</label>' +
+        '<input class="input" id="accName" type="text" autocomplete="name"></div>' +
+        '<div class="field"><label class="lbl" for="accContact">' + Core.esc(t('Phone or email')) + '</label>' +
+        '<input class="input" id="accContact" type="text" autocomplete="username" inputmode="email"></div>' +
+        '<div class="field"><label class="lbl" for="accPass">' + Core.esc(t('Password')) + '</label>' +
+        '<input class="input" id="accPass" type="password" autocomplete="' + (isSignup ? 'new-password' : 'current-password') + '"></div>' +
+        '<p class="auth-err hidden" id="accErr"></p>' +
+        '<div class="toolbar-row"><button class="btn" type="button" id="accSubmitBtn">' + Core.esc(t(isSignup ? 'Sign up' : 'Sign in')) + '</button>' +
+        '<button class="btn ghost" type="button" id="accSwitchBtn">' + Core.esc(t(isSignup ? 'Already have an account? Sign in' : 'No account yet? Sign up')) + '</button></div>' +
+        '<p class="note" style="margin-top: 14px;">' + Core.esc(t('Playing as guest. Create an account to keep records under your name.')) + '</p>' +
+        '</div>' + profileHtml;
+      if (prev.accName != null) { const el = $('#accName'); if (el) el.value = prev.accName; }
+      if (prev.accContact != null) { const el = $('#accContact'); if (el) el.value = prev.accContact; }
+      if (prev.accPass != null) { const el = $('#accPass'); if (el) el.value = prev.accPass; }
+      $('#accSwitchBtn').addEventListener('click', () => { formMode = isSignup ? 'signin' : 'signup'; render(); });
+      $('#accSubmitBtn').addEventListener('click', async () => {
+        const showErr = msg => { const el = $('#accErr'); if (!el) return; el.textContent = msg; el.classList.remove('hidden'); };
+        const errEl = $('#accErr');
+        if (errEl) errEl.classList.add('hidden');
+        const contact = normContact($('#accContact').value);
+        const password = $('#accPass').value;
+        const name = isSignup ? $('#accName').value.trim() : '';
+        if (isSignup && !name) { showErr(t('Please enter your name.')); return; }
+        if (!contact) { showErr(t('Please enter your phone or email.')); return; }
+        if (!password || password.length < 4) { showErr(t('Password must be at least 4 characters.')); return; }
+        try {
+          if (isSignup) {
+            const res = await signUp(name, contact, password);
+            if (!res.ok) { showErr(t('An account with this phone or email already exists.')); return; }
+            Core.toast(t('Account created. Welcome.'));
+          } else {
+            const res = await signIn(contact, password);
+            if (!res.ok) { showErr(t(res.error === 'notfound' ? 'No account found for this phone or email.' : 'Wrong password.')); return; }
+            Core.toast(t('Welcome back.'));
+          }
+          await App.reload();
+          render();
+        } catch (e) { showErr(t('Wrong password.')); }
+      });
+    } else {
+      body.innerHTML = profileHtml;
+      $('#accSignOutBtn').addEventListener('click', async () => {
+        await signOut();
+        Core.toast(t('Signed out.'));
+        await App.reload();
+        render();
+      });
+    }
+    const ag = $('#avatarGrid');
+    if (ag) ag.addEventListener('click', async e => {
+      const b = e.target.closest('[data-avatar]');
+      if (!b) return;
+      await setAvatar(b.getAttribute('data-avatar'));
+      render();
+      App.reload();
+    });
+  }
+  return { loadSession, get, isGuest, accountId, save, setAvatar, signUp, signIn, signOut, migrateLegacy, render, renderHome };
+})();
+
+/* ---------------- Game data: pieces, themes, ranks, level math ----------------
+   One source of truth for every game rule. The engine below reads only
+   this data, so a rule never lives in two places. */
+const TOTAL_LEVELS = 500;
+function boardSizeForLevel(level) {
+  return 8 + Math.min(4, Math.floor((level - 1) / 20));
+}
+function targetForLevel(level) {
+  return 500 + (level - 1) * 25;
+}
+const WIN_XP = 30, FAIL_XP = 10, DAILY_BONUS_XP = 20;
+const RANKS = [
+  { key: 'Beginner', xp: 0 }, { key: 'Apprentice', xp: 100 }, { key: 'Skilled', xp: 300 },
+  { key: 'Expert', xp: 600 }, { key: 'Master', xp: 1000 }, { key: 'Legend', xp: 1500 },
+  { key: 'Grandmaster', xp: 2500 }
+];
+function rankForXp(xp) {
+  let cur = RANKS[0], next = null;
+  for (let i = 0; i < RANKS.length; i++) {
+    if (xp >= RANKS[i].xp) { cur = RANKS[i]; next = RANKS[i + 1] || null; }
+  }
+  return { rank: cur, next: next, progress: next ? (xp - cur.xp) / (next.xp - cur.xp) : 1 };
+}
+const THEMES = [
+  { key: 'classic', name: 'Classic', cost: 0 },
+  { key: 'dark', name: 'Dark', cost: 100 },
+  { key: 'forest', name: 'Forest', cost: 200 },
+  { key: 'ocean', name: 'Ocean', cost: 300 },
+  { key: 'sunset', name: 'Sunset', cost: 400 },
+  { key: 'christmas', name: 'Christmas', cost: 250 },
+  { key: 'mint', name: 'Mint', cost: 0 },
+  { key: 'peach', name: 'Peach', cost: 0 },
+  { key: 'sky', name: 'Sky', cost: 0 },
+  { key: 'rose', name: 'Rose', cost: 0 }
+];
+function themeByKey(key) { return THEMES.find(x => x.key === key) || THEMES[0]; }
+/* Pieces never rotate, so every orientation is its own entry. 1 = filled. */
+const PIECES = [
+  { cells: [[1]] },
+  { cells: [[1, 1]] }, { cells: [[1], [1]] },
+  { cells: [[1, 1, 1]] }, { cells: [[1], [1], [1]] },
+  { cells: [[1, 1, 1, 1]] }, { cells: [[1], [1], [1], [1]] },
+  { cells: [[1, 1, 1, 1, 1]] }, { cells: [[1], [1], [1], [1], [1]] },
+  { cells: [[1, 1], [1, 1]] },
+  { cells: [[1, 1, 1], [1, 1, 1]] }, { cells: [[1, 1], [1, 1], [1, 1]] },
+  { cells: [[1, 1, 1], [1, 1, 1], [1, 1, 1]] },
+  { cells: [[1, 0], [1, 0], [1, 1]] }, { cells: [[1, 1, 1], [1, 0, 0]] },
+  { cells: [[1, 1], [0, 1], [0, 1]] }, { cells: [[0, 0, 1], [1, 1, 1]] },
+  { cells: [[0, 1], [0, 1], [1, 1]] }, { cells: [[1, 1, 1], [0, 0, 1]] },
+  { cells: [[1, 1], [1, 0], [1, 0]] }, { cells: [[1, 0, 0], [1, 1, 1]] },
+  { cells: [[1, 1, 1], [0, 1, 0]] }, { cells: [[0, 1, 0], [1, 1, 1]] },
+  { cells: [[1, 0], [1, 1], [1, 0]] }, { cells: [[0, 1], [1, 1], [0, 1]] },
+  { cells: [[0, 1, 1], [1, 1, 0]] }, { cells: [[1, 1, 0], [0, 1, 1]] },
+  { cells: [[1, 1], [1, 0]] }, { cells: [[1, 1], [0, 1]] },
+  { cells: [[1, 0], [1, 1]] }, { cells: [[0, 1], [1, 1]] }
+];
+function pieceSize(piece) {
+  return { w: piece.cells[0].length, h: piece.cells.length };
+}
+function pieceCellCount(piece) {
+  let n = 0;
+  piece.cells.forEach(row => row.forEach(v => { if (v) n++; }));
+  return n;
+}
+/* ---------------- Pure board engine (no DOM, fully testable) ---------------- */
+function emptyBoard(n) {
+  return Array.from({ length: n }, () => Array(n).fill(0));
+}
+function canPlace(board, piece, r, c) {
+  const n = board.length;
+  const { w, h } = pieceSize(piece);
+  if (r < 0 || c < 0 || r + h > n || c + w > n) return false;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (piece.cells[y][x] && board[r + y][c + x]) return false;
+    }
+  }
+  return true;
+}
+function placeOn(board, piece, r, c, color) {
+  const { w, h } = pieceSize(piece);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (piece.cells[y][x]) board[r + y][c + x] = color;
+    }
+  }
+}
+function findClears(board) {
+  const n = board.length;
+  const rows = [], cols = [];
+  for (let r = 0; r < n; r++) { if (board[r].every(v => v)) rows.push(r); }
+  for (let c = 0; c < n; c++) { let full = true; for (let r = 0; r < n; r++) { if (!board[r][c]) { full = false; break; } } if (full) cols.push(c); }
+  return { rows: rows, cols: cols };
+}
+function clearLines(board, rows, cols) {
+  rows.forEach(r => { for (let c = 0; c < board.length; c++) board[r][c] = 0; });
+  cols.forEach(c => { for (let r = 0; r < board.length; r++) board[r][c] = 0; });
+}
+function anyFits(board, pieces) {
+  const n = board.length;
+  for (const piece of pieces) {
+    if (!piece) continue;
+    const { w, h } = pieceSize(piece);
+    for (let r = 0; r + h <= n; r++) {
+      for (let c = 0; c + w <= n; c++) {
+        if (canPlace(board, piece, r, c)) return true;
+      }
+    }
+  }
+  return false;
+}
+function randomPiece() {
+  const shape = PIECES[Math.floor(Math.random() * PIECES.length)];
+  return { cells: shape.cells, color: 1 + Math.floor(Math.random() * 5) };
+}
+
+/* ---------------- Sounds: short WebAudio blips, mutable ---------------- */
+const Sounds = (() => {
+  let ctx = null;
+  function ensure() {
+    if (!ctx) {
+      try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ctx = null; }
+    }
+    if (ctx && ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  function tone(freq, dur, type, vol, delay) {
+    if (!Core.settings.sound) return;
+    const c = ensure();
+    if (!c) return;
+    try {
+      const t0 = c.currentTime + (delay || 0);
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol || 0.15, t0 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g).connect(c.destination);
+      o.start(t0);
+      o.stop(t0 + dur + 0.02);
+    } catch (e) { /* audio not available */ }
+  }
+  function place() { tone(420, 0.09, 'sine', 0.16); }
+  function clear(lines) {
+    const notes = [523, 659, 784, 1047];
+    for (let i = 0; i < Math.min(lines + 1, 4); i++) tone(notes[i], 0.14, 'sine', 0.18, i * 0.05);
+  }
+  function win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, 'sine', 0.18, i * 0.09)); }
+  function fail() { tone(180, 0.32, 'sawtooth', 0.07); tone(140, 0.32, 'sawtooth', 0.06, 0.08); }
+  return { place: place, clear: clear, win: win, fail: fail };
+})();
+
+/* ---------------- Progress: per-account levels, XP, streak, daily ---------------- */
+const Progress = (() => {
+  let rec = null;
+  function blank(accountId) {
+    return {
+      id: 'p_' + accountId, accountId: accountId, levels: {},
+      xp: 0, games: 0, wins: 0,
+      streakCount: 0, streakLast: '',
+      dailyDate: '', dailyDone: false,
+      tutorialDone: false, currentLevel: 1
+    };
+  }
+  async function load() {
+    const id = Account.accountId();
+    rec = await Store.get('progress', 'p_' + id);
+    if (!rec) { rec = blank(id); await Store.put('progress', rec); }
+    if (!rec.levels) rec.levels = {};
+    return rec;
+  }
+  async function save() { if (rec) await Store.put('progress', rec); }
+  function get() { return rec; }
+  function xp() { return rec ? rec.xp : 0; }
+  async function addXp(n) { if (!rec) return; rec.xp = Math.max(0, rec.xp + n); await save(); }
+  function levelsDone() {
+    if (!rec) return 0;
+    return Object.keys(rec.levels).filter(k => rec.levels[k].completed).length;
+  }
+  function bestScore() {
+    if (!rec) return 0;
+    let best = 0;
+    Object.keys(rec.levels).forEach(k => { best = Math.max(best, rec.levels[k].best || 0); });
+    return best;
+  }
+  function levelBest(level) {
+    if (!rec || !rec.levels[level]) return 0;
+    return rec.levels[level].best || 0;
+  }
+  function isUnlocked(level) {
+    if (level <= 1) return true;
+    return !!(rec && rec.levels[level - 1] && rec.levels[level - 1].completed);
+  }
+  function isCompleted(level) {
+    return !!(rec && rec.levels[level] && rec.levels[level].completed);
+  }
+  function touchStreak() {
+    if (!rec) return;
+    const today = Core.todayISO();
+    if (rec.streakLast === today) return;
+    const yesterday = Core.daysAgoISO(1);
+    rec.streakCount = (rec.streakLast === yesterday) ? (rec.streakCount || 0) + 1 : 1;
+    rec.streakLast = today;
+  }
+  async function recordGame(won, level, score) {
+    if (!rec) return { xpEarned: 0, newBest: false };
+    touchStreak();
+    rec.games = (rec.games || 0) + 1;
+    let xpEarned = won ? WIN_XP : FAIL_XP;
+    let newBest = false;
+    if (!rec.levels[level]) rec.levels[level] = { completed: false, best: 0 };
+    if (score > (rec.levels[level].best || 0)) { rec.levels[level].best = score; newBest = true; }
+    if (won) {
+      rec.wins = (rec.wins || 0) + 1;
+      rec.levels[level].completed = true;
+      if (level === rec.currentLevel) rec.currentLevel = Math.min(TOTAL_LEVELS, level + 1);
+    }
+    rec.xp = (rec.xp || 0) + xpEarned;
+    await save();
+    return { xpEarned: xpEarned, newBest: newBest };
+  }
+  function dailyLevel() {
+    const d = new Date();
+    const start = new Date(d.getFullYear(), 0, 0);
+    const day = Math.floor((d - start) / 86400000);
+    return (day % TOTAL_LEVELS) + 1;
+  }
+  function dailyDoneToday() {
+    return !!(rec && rec.dailyDate === Core.todayISO() && rec.dailyDone);
+  }
+  async function markDailyDone() {
+    if (!rec) return;
+    rec.dailyDate = Core.todayISO();
+    rec.dailyDone = true;
+    await save();
+  }
+  async function setTutorialDone() {
+    if (!rec) return;
+    rec.tutorialDone = true;
+    await save();
+  }
+  async function resetForAccount() { rec = null; await load(); }
+  return {
+    load: load, save: save, get: get, xp: xp, addXp: addXp,
+    levelsDone: levelsDone, bestScore: bestScore, levelBest: levelBest,
+    isUnlocked: isUnlocked, isCompleted: isCompleted,
+    recordGame: recordGame, dailyLevel: dailyLevel,
+    dailyDoneToday: dailyDoneToday, markDailyDone: markDailyDone,
+    setTutorialDone: setTutorialDone, resetForAccount: resetForAccount
+  };
+})();
+
+/* ---------------- Game: board, drag and drop, scoring, levels ---------------- */
+const Game = (() => {
+  const { $, esc, t, toast } = Core;
+  let level = 1, n = 8, board = [], tray = [null, null, null];
+  let score = 0, target = 500, best = 0;
+  let paused = false, over = false, won = false, busy = false, practice = false;
+  let daily = false, practiceCleared = false;
+  let selectedTray = -1;
+  let drag = null;
+  let gameSeq = 0;
+  let modalEl = null;
+
+  function boardEl() { return $('#gameBoard'); }
+  function cellSize() {
+    const b = boardEl();
+    if (!b) return 32;
+    const cell = b.querySelector('.cell');
+    if (cell) return cell.getBoundingClientRect().width;
+    return (b.clientWidth - 16) / n;
+  }
+  function applyTheme() {
+    const acc = Account.get();
+    const theme = (acc && acc.boardTheme) || 'classic';
+    /* Piece colors live on <html> (see CSS): the tray and the drag ghost
+       sit outside the board, so they only see the theme through here. */
+    document.documentElement.setAttribute('data-board-theme', theme);
+    const b = boardEl();
+    if (!b) return;
+    b.setAttribute('data-theme', theme);
+  }
+  function buildBoardDom() {
+    const b = boardEl();
+    if (!b) return;
+    b.style.setProperty('--n', n);
+    b.setAttribute('data-theme', (Account.get() && Account.get().boardTheme) || 'classic');
+    let html = '';
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) html += '<div class="cell" data-r="' + r + '" data-c="' + c + '"></div>';
+    }
+    b.innerHTML = html;
+  }
+  function syncBoard(newCells) {
+    const b = boardEl();
+    if (!b) return;
+    const cells = b.querySelectorAll('.cell');
+    cells.forEach(el => {
+      const r = Number(el.getAttribute('data-r')), c = Number(el.getAttribute('data-c'));
+      const v = board[r] ? board[r][c] : 0;
+      el.className = 'cell' + (v ? ' filled c' + v : '');
+      if (newCells) {
+        for (const nc of newCells) { if (nc.r === r && nc.c === c) el.classList.add('pop'); }
+      }
+    });
+  }
+  function pieceHtml(piece, big) {
+    const { w, h } = pieceSize(piece);
+    let html = '<div class="piece" style="grid-template-columns: repeat(' + w + ', ' + (big ? 'auto' : '15px') + ');' + (big ? '' : '') + '" data-piece="1">';
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        html += piece.cells[y][x]
+          ? '<span class="pcell c' + piece.color + '"></span>'
+          : '<span class="pcell empty"></span>';
+      }
+    }
+    return html + '</div>';
+  }
+  function renderTray() {
+    const trayEl = $('#pieceTray');
+    if (!trayEl) return;
+    trayEl.innerHTML = tray.map((piece, i) => {
+      const sel = selectedTray === i ? ' style="outline: 2px solid var(--orange); outline-offset: -2px;"' : '';
+      return '<div class="tray-slot' + (piece ? '' : ' used') + '" data-slot="' + i + '"' + sel + '>' +
+        (piece ? pieceHtml(piece) : '') + '</div>';
+    }).join('');
+  }
+  function updateHud() {
+    const set = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+    set('#playScore', score);
+    set('#playTarget', target);
+    set('#playBest', best);
+    set('#playLevelName', t('Level') + ' ' + level);
+    set('#playBoardSize', n + 'x' + n + ' ' + t('board'));
+    const pct = Math.min(100, Math.round((score / target) * 100));
+    const fill = $('#targetFill'); if (fill) fill.style.width = pct + '%';
+    set('#targetPct', pct + '%');
+  }
+  function dealTray() {
+    tray = [randomPiece(), randomPiece(), randomPiece()];
+    selectedTray = -1;
+    renderTray();
+  }
+  function startLevel(lv, opts) {
+    opts = opts || {};
+    gameSeq++;
+    level = lv;
+    n = boardSizeForLevel(lv);
+    board = emptyBoard(n);
+    score = 0;
+    target = targetForLevel(lv);
+    best = Progress.levelBest(lv);
+    paused = false; over = false; won = false; busy = false; practice = false;
+    daily = !!opts.daily;
+    closeModal();
+    buildBoardDom();
+    syncBoard();
+    dealTray();
+    updateHud();
+    applyTheme();
+  }
+  function startPractice() {
+    gameSeq++;
+    level = 1;
+    n = 8;
+    board = emptyBoard(8);
+    for (let c = 0; c < 7; c++) board[7][c] = 1;
+    score = 0;
+    target = 500;
+    best = 0;
+    paused = false; over = false; won = false; busy = false;
+    practice = true; practiceCleared = false; daily = false;
+    closeModal();
+    buildBoardDom();
+    syncBoard();
+    tray = [{ cells: [[1]], color: 2 }, null, null];
+    selectedTray = -1;
+    renderTray();
+    updateHud();
+    applyTheme();
+  }
+  function confetti() {
+    const colors = ['#f97316', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'];
+    for (let i = 0; i < 42; i++) {
+      const el = document.createElement('i');
+      el.className = 'confetti-piece';
+      el.style.left = (Math.random() * 100) + 'vw';
+      el.style.background = colors[i % colors.length];
+      el.style.animationDelay = (Math.random() * 0.35) + 's';
+      el.style.transform = 'rotate(' + Math.floor(Math.random() * 360) + 'deg)';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+  }
+  function showCombo(lines) {
+    const badge = $('#comboBadge');
+    if (!badge) return;
+    badge.textContent = t('Combo') + ' x' + lines + '!';
+    badge.classList.add('show');
+    setTimeout(() => badge.classList.remove('show'), 900);
+  }
+  function showModal(html) {
+    closeModal();
+    const wrap = document.createElement('div');
+    wrap.className = 'wn-backdrop';
+    wrap.id = 'gameModalWrap';
+    wrap.innerHTML = '<div class="modal-card game-modal">' + html + '</div>';
+    document.body.appendChild(wrap);
+    modalEl = wrap;
+    return wrap;
+  }
+  function closeModal() {
+    if (modalEl) { modalEl.remove(); modalEl = null; }
+    const old = document.getElementById('gameModalWrap');
+    if (old) old.remove();
+  }
+  async function winFlow() {
+    won = true;
+    Sounds.win();
+    confetti();
+    const res = await Progress.recordGame(true, level, score);
+    let xp = res.xpEarned;
+    if (daily) {
+      xp += DAILY_BONUS_XP;
+      await Progress.addXp(DAILY_BONUS_XP);
+      await Progress.markDailyDone();
+    }
+    const next = Math.min(TOTAL_LEVELS, level + 1);
+    const m = showModal(
+      '<h2>' + esc(t('Level complete')) + '</h2>' +
+      '<p class="gm-score num">' + score + '</p>' +
+      '<p class="gm-sub">' + esc(t('You reached the target. Level unlocked.')) + '</p>' +
+      '<p class="gm-xp">' + esc(t('XP earned')) + ': +' + xp + (daily ? ' (' + esc(t('Daily bonus:')) + ' +' + DAILY_BONUS_XP + ')' : '') + '</p>' +
+      '<div class="toolbar-row">' +
+      (level < TOTAL_LEVELS ? '<button class="btn" type="button" id="gmNext">' + esc(t('Next level')) + '</button>' : '') +
+      '<a class="btn ghost" href="#levels">' + esc(t('Levels')) + '</a>' +
+      '</div>'
+    );
+    const nx = m.querySelector('#gmNext');
+    if (nx) nx.addEventListener('click', () => { closeModal(); startLevel(next); });
+  }
+  async function failFlow() {
+    over = true;
+    Sounds.fail();
+    const res = await Progress.recordGame(false, level, score);
+    const m = showModal(
+      '<h2>' + esc(t('Game over')) + '</h2>' +
+      '<p class="gm-score num">' + score + '</p>' +
+      '<p class="gm-sub">' + esc(t('No piece fits. Try again.')) + '</p>' +
+      '<p class="gm-xp">' + esc(t('XP earned')) + ': +' + res.xpEarned + '</p>' +
+      '<div class="toolbar-row">' +
+      '<button class="btn" type="button" id="gmRetry">' + esc(t('Retry')) + '</button>' +
+      '<a class="btn ghost" href="#levels">' + esc(t('Levels')) + '</a>' +
+      '</div>'
+    );
+    const rt = m.querySelector('#gmRetry');
+    if (rt) rt.addEventListener('click', () => { closeModal(); startLevel(level, { daily: daily }); });
+  }
+  function showPause() {
+    if (over || won) return;
+    paused = true;
+    const m = showModal(
+      '<h2>' + esc(t('Paused')) + '</h2>' +
+      '<p class="gm-sub">' + esc(t('Level')) + ' ' + level + ' &middot; ' + esc(t('Score')) + ' ' + score + '</p>' +
+      '<div class="toolbar-row">' +
+      '<button class="btn" type="button" id="gmResume">' + esc(t('Resume')) + '</button>' +
+      '<button class="btn ghost" type="button" id="gmRestart">' + esc(t('Restart')) + '</button>' +
+      '<button class="btn ghost" type="button" id="gmQuit">' + esc(t('Quit to levels')) + '</button>' +
+      '</div>'
+    );
+    m.querySelector('#gmResume').addEventListener('click', () => { paused = false; closeModal(); });
+    m.querySelector('#gmRestart').addEventListener('click', () => { closeModal(); startLevel(level, { daily: daily }); });
+    m.querySelector('#gmQuit').addEventListener('click', () => { paused = false; closeModal(); location.hash = '#levels'; });
+  }
+  function afterPlacement() {
+    if (practice) {
+      if (tray.every(x => !x)) dealTray();
+      return;
+    }
+    if (score >= target) { winFlow(); return; }
+    if (tray.every(x => !x)) dealTray();
+    if (!anyFits(board, tray)) failFlow();
+  }
+  function placePiece(trayIndex, r, c) {
+    if (paused || over || won || busy) return false;
+    const piece = tray[trayIndex];
+    if (!piece) return false;
+    if (!canPlace(board, piece, r, c)) return false;
+    const seq = gameSeq;
+    busy = true;
+    const newCells = [];
+    const { w, h } = pieceSize(piece);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (piece.cells[y][x]) newCells.push({ r: r + y, c: c + x });
+      }
+    }
+    placeOn(board, piece, r, c, piece.color);
+    score += pieceCellCount(piece) * 10;
+    tray[trayIndex] = null;
+    selectedTray = -1;
+    Sounds.place();
+    syncBoard(newCells);
+    renderTray();
+    updateHud();
+    const clears = findClears(board);
+    const lineCount = clears.rows.length + clears.cols.length;
+    if (lineCount > 0) {
+      const cells = boardEl().querySelectorAll('.cell');
+      cells.forEach(el => {
+        const rr = Number(el.getAttribute('data-r')), cc = Number(el.getAttribute('data-c'));
+        if (clears.rows.indexOf(rr) >= 0 || clears.cols.indexOf(cc) >= 0) el.classList.add('clearing');
+      });
+      score += lineCount * 100 + (lineCount - 1) * 50;
+      updateHud();
+      Sounds.clear(lineCount);
+      if (lineCount > 1) showCombo(lineCount);
+      setTimeout(() => {
+        if (seq !== gameSeq) return;
+        clearLines(board, clears.rows, clears.cols);
+        syncBoard();
+        busy = false;
+        if (practice && !practiceCleared) {
+          practiceCleared = true;
+          Tutorial.onCleared();
+          return;
+        }
+        afterPlacement();
+      }, 380);
+    } else {
+      busy = false;
+      afterPlacement();
+    }
+    return true;
+  }
+  function clearPreview() {
+    const b = boardEl();
+    if (!b) return;
+    b.querySelectorAll('.cell.ghost').forEach(el => el.classList.remove('ghost', 'bad'));
+  }
+  function showPreview(piece, r, c, ok) {
+    const b = boardEl();
+    if (!b) return;
+    clearPreview();
+    if (!piece) return;
+    const { w, h } = pieceSize(piece);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (!piece.cells[y][x]) continue;
+        const rr = r + y, cc = c + x;
+        if (rr < 0 || cc < 0 || rr >= n || cc >= n) continue;
+        const el = b.querySelector('.cell[data-r="' + rr + '"][data-c="' + cc + '"]');
+        if (el) el.classList.add('ghost', ok ? '' : 'bad');
+      }
+    }
+  }
+  function anchorFromPoint(piece, clientX, clientY) {
+    const b = boardEl();
+    if (!b) return null;
+    const rect = b.getBoundingClientRect();
+    const pad = 8;
+    const pitch = (rect.width - pad * 2) / n;
+    const { w, h } = pieceSize(piece);
+    const col = Math.floor((clientX - rect.left - pad) / pitch - w / 2 + 0.5);
+    const row = Math.floor((clientY - rect.top - pad) / pitch - h / 2 + 0.5);
+    return { r: row, c: col };
+  }
+  function ghostHtml(piece, size) {
+    const { w } = pieceSize(piece);
+    let html = '';
+    piece.cells.forEach(row => {
+      row.forEach(v => {
+        html += v ? '<span class="pcell c' + piece.color + '" style="width:' + size + 'px;height:' + size + 'px;"></span>' : '<span class="pcell empty" style="width:' + size + 'px;height:' + size + 'px;"></span>';
+      });
+    });
+    return '<div class="drag-ghost" style="grid-template-columns: repeat(' + w + ', ' + size + 'px);">' + html + '</div>';
+  }
+  function onPointerDown(e) {
+    if (paused || over || won || busy) return;
+    const slot = e.target.closest('.tray-slot');
+    if (!slot) return;
+    const idx = Number(slot.getAttribute('data-slot'));
+    if (!tray[idx]) return;
+    e.preventDefault();
+    const piece = tray[idx];
+    const size = cellSize();
+    const ghost = document.createElement('div');
+    ghost.innerHTML = ghostHtml(piece, size);
+    const ghostEl = ghost.firstChild;
+    ghostEl.style.left = e.clientX + 'px';
+    ghostEl.style.top = e.clientY + 'px';
+    document.body.appendChild(ghostEl);
+    slot.querySelector('.piece').classList.add('dragging');
+    drag = { idx: idx, piece: piece, ghost: ghostEl, startX: e.clientX, startY: e.clientY, moved: 0, anchor: null, ok: false };
+    const move = ev => {
+      if (!drag) return;
+      drag.moved = Math.max(drag.moved, Math.abs(ev.clientX - drag.startX) + Math.abs(ev.clientY - drag.startY));
+      drag.ghost.style.left = ev.clientX + 'px';
+      drag.ghost.style.top = ev.clientY + 'px';
+      const a = anchorFromPoint(drag.piece, ev.clientX, ev.clientY);
+      drag.anchor = a;
+      drag.ok = a ? canPlace(board, drag.piece, a.r, a.c) : false;
+      showPreview(drag.piece, a ? a.r : -99, a ? a.c : -99, drag.ok);
+    };
+    const up = ev => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      if (!drag) return;
+      const d = drag;
+      drag = null;
+      d.ghost.remove();
+      clearPreview();
+      renderTray();
+      if (d.moved < 10) {
+        selectedTray = (selectedTray === d.idx) ? -1 : d.idx;
+        renderTray();
+        return;
+      }
+      if (d.anchor && d.ok) placePiece(d.idx, d.anchor.r, d.anchor.c);
+    };
+    window.addEventListener('pointermove', move, { passive: true });
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  }
+  function onBoardClick(e) {
+    if (paused || over || won || busy || selectedTray < 0) return;
+    const cell = e.target.closest('.cell');
+    if (!cell) return;
+    const r = Number(cell.getAttribute('data-r')), c = Number(cell.getAttribute('data-c'));
+    const piece = tray[selectedTray];
+    if (!piece) { selectedTray = -1; renderTray(); return; }
+    if (!placePiece(selectedTray, r, c)) {
+      const b = boardEl();
+      const { w, h } = pieceSize(piece);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          if (!piece.cells[y][x]) continue;
+          const el = b.querySelector('.cell[data-r="' + (r + y) + '"][data-c="' + (c + x) + '"]');
+          if (el) el.classList.add('ghost', 'bad');
+        }
+      }
+      setTimeout(clearPreview, 260);
+    }
+  }
+  function onShow() {
+    if (!board.length) {
+      const p = Progress.get();
+      startLevel(p ? p.currentLevel : 1);
+      return;
+    }
+    updateHud();
+    applyTheme();
+  }
+  function init() {
+    const trayEl = $('#pieceTray');
+    if (trayEl) trayEl.addEventListener('pointerdown', onPointerDown);
+    const b = boardEl();
+    if (b) b.addEventListener('click', onBoardClick);
+    const pauseBtn = $('#pauseBtn');
+    if (pauseBtn) pauseBtn.addEventListener('click', showPause);
+    const backBtn = $('#playBackBtn');
+    if (backBtn) backBtn.addEventListener('click', () => { location.hash = '#levels'; });
+    const soundBtn = $('#soundBtn');
+    if (soundBtn) soundBtn.addEventListener('click', () => {
+      Core.settings.sound = !Core.settings.sound;
+      Core.saveSettingsNow();
+      soundBtn.classList.toggle('on', Core.settings.sound);
+    });
+  }
+  function state() {
+    return { level: level, n: n, score: score, target: target, board: board, tray: tray, paused: paused, over: over, won: won };
+  }
+  return {
+    init: init, onShow: onShow, startLevel: startLevel, startPractice: startPractice,
+    placePiece: placePiece, applyTheme: applyTheme, state: state,
+    _test: {
+      boardSizeForLevel: boardSizeForLevel, targetForLevel: targetForLevel,
+      canPlace: canPlace, findClears: findClears, clearLines: clearLines, emptyBoard: emptyBoard,
+      placeOn: placeOn, anyFits: anyFits, randomPiece: randomPiece,
+      startLevel: startLevel, startPractice: startPractice, placePiece: placePiece, state: state
+    }
+  };
+})();
+
+/* ---------------- Levels: 500-level select ---------------- */
+const Levels = (() => {
+  const { $, esc, t } = Core;
+  function render() {
+    const wrap = $('#levelGroups');
+    if (!wrap) return;
+    const cur = Progress.get() ? Progress.get().currentLevel : 1;
+    let html = '';
+    for (let g = 0; g < 25; g++) {
+      const start = g * 20 + 1, end = Math.min(TOTAL_LEVELS, start + 19);
+      const size = boardSizeForLevel(start);
+      html += '<div class="level-group"><h3><b>' + esc(t('Level')) + ' ' + start + '–' + end + '</b> &middot; ' + size + 'x' + size + '</h3><div class="level-grid">';
+      for (let lv = start; lv <= end; lv++) {
+        const done = Progress.isCompleted(lv), unlocked = Progress.isUnlocked(lv);
+        const best = Progress.levelBest(lv);
+        html += '<button type="button" class="level-btn' + (done ? ' done' : '') + (cur === lv ? ' current' : '') + (unlocked ? '' : ' locked') + '" data-level="' + lv + '"' + (unlocked ? '' : ' disabled') + '>' +
+          '<span class="lv-num">' + lv + '</span>' +
+          (done ? '<span class="lv-best">' + best + '</span>'
+            : unlocked ? '<span class="lv-best">' + esc(t('Target')) + ' ' + targetForLevel(lv) + '</span>'
+            : '<span class="lv-best">' + esc(t('Locked')) + '</span>') +
+          '</button>';
+      }
+      html += '</div></div>';
+    }
+    wrap.innerHTML = html;
+  }
+  function init() {
+    const wrap = $('#levelGroups');
+    if (!wrap) return;
+    wrap.addEventListener('click', e => {
+      const b = e.target.closest('[data-level]');
+      if (!b || b.disabled) return;
+      Game.startLevel(Number(b.getAttribute('data-level')));
+      location.hash = '#play';
+    });
+  }
+  return { render: render, init: init };
+})();
+
+/* ---------------- Themes: board themes, XP unlocks, free themes ---------------- */
+const Themes = (() => {
+  const { $, esc, t } = Core;
+  const LOCK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+  function miniBoardHtml() {
+    const filled = [0, 1, 4, 5, 6, 9, 10];
+    let html = '';
+    for (let i = 0; i < 12; i++) html += '<i class="' + (filled.indexOf(i) >= 0 ? 'f' : '') + '"></i>';
+    return html;
+  }
+  function render() {
+    const xpEl = $('#themeXp');
+    if (xpEl) xpEl.textContent = Progress.xp();
+    const body = $('#themeBody');
+    if (!body) return;
+    const acc = Account.get();
+    const current = (acc && acc.boardTheme) || 'classic';
+    const unlocked = (acc && acc.themesSeen) || [];
+    let html = '<div class="theme-grid">';
+    THEMES.forEach(th => {
+      const free = th.cost === 0;
+      const isUn = free || unlocked.indexOf(th.key) >= 0;
+      const isOn = current === th.key;
+      const note = isOn ? t('Unlocked') : isUn ? (free ? t('Free') : t('Unlocked')) : t('Unlock for') + ' ' + th.cost + ' ' + t('XP');
+      html += '<button type="button" class="theme-pick' + (isOn ? ' on' : '') + (isUn ? '' : ' locked') + '" data-theme-key="' + th.key + '">' +
+        '<span class="theme-swatch" data-sw="' + th.key + '"><span class="mini-board">' + miniBoardHtml() + '</span>' +
+        (isUn ? '' : '<span class="theme-lock">' + LOCK_SVG + '</span>') + '</span>' +
+        '<span class="theme-name">' + esc(t(th.name)) + '</span>' +
+        '<span class="theme-note">' + esc(note) + '</span>' +
+        '</button>';
+    });
+    html += '</div>';
+    body.innerHTML = html;
+  }
+  async function pick(key) {
+    const th = themeByKey(key);
+    const acc = Account.get();
+    if (!acc) return;
+    if (!acc.themesSeen) acc.themesSeen = [];
+    const free = th.cost === 0;
+    const isUn = free || acc.themesSeen.indexOf(key) >= 0;
+    if (!isUn) {
+      if (Progress.xp() < th.cost) { Core.toast(t('Not enough XP yet. Keep playing to earn more.')); return; }
+      await Progress.addXp(-th.cost);
+      acc.themesSeen.push(key);
+      Core.toast(t('Theme unlocked:') + ' ' + t(th.name));
+    }
+    acc.boardTheme = key;
+    await Account.save();
+    Game.applyTheme();
+    Core.toast(t('Theme changed to') + ' ' + t(th.name));
+    render();
+    Home.render();
+  }
+  function init() {
+    const body = $('#themeBody');
+    if (!body) return;
+    body.addEventListener('click', e => {
+      const b = e.target.closest('[data-theme-key]');
+      if (!b) return;
+      pick(b.getAttribute('data-theme-key'));
+    });
+  }
+  return { render: render, init: init, pick: pick };
+})();
+
+/* ---------------- Tutorial: guided first stage, skippable, replayable ---------------- */
+const Tutorial = (() => {
+  const { $, esc, t } = Core;
+  let step = 0, active = false;
+  const STEPS = [
+    'Drag a piece from the tray onto the board. Pieces never rotate, so plan where each one goes.',
+    'Fill a full row or column and it clears for points. Clear more than one line at once for a combo bonus.',
+    'Reach the target score before you run out of moves. If no piece fits, the level ends.',
+    'Win a level to unlock the next one and earn XP. Spend XP on board themes.'
+  ];
+  function overlayEl() { return document.getElementById('tutOverlay'); }
+  function showStep() {
+    let ov = overlayEl();
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.className = 'tut-overlay';
+      ov.id = 'tutOverlay';
+      document.body.appendChild(ov);
+    }
+    const last = step >= STEPS.length - 1;
+    ov.innerHTML = '<div class="modal-card tut-card">' +
+      '<h2>' + esc(t('How to play')) + '</h2>' +
+      '<div class="tut-steps">' + STEPS.map((_, i) => '<i class="' + (i <= step ? 'on' : '') + '"></i>').join('') + '</div>' +
+      '<p>' + esc(t(STEPS[step])) + '</p>' +
+      '<div class="toolbar-row" style="margin-top: 18px;">' +
+      '<button class="btn ghost" type="button" id="tutSkip">' + esc(t('Skip')) + '</button>' +
+      '<span class="spacer"></span>' +
+      (step === 0 ? '' : '<button class="btn" type="button" id="tutNext">' + esc(t(last ? 'Start playing' : 'Next')) + '</button>') +
+      '</div></div>';
+    const skip = ov.querySelector('#tutSkip');
+    if (skip) skip.addEventListener('click', () => finish());
+    const next = ov.querySelector('#tutNext');
+    if (next) next.addEventListener('click', () => { step++; if (step >= STEPS.length) finish(); else showStep(); });
+  }
+  function hide() { const ov = overlayEl(); if (ov) ov.remove(); }
+  function start() {
+    active = true;
+    step = 0;
+    location.hash = '#play';
+    setTimeout(() => { Game.startPractice(); showStep(); }, 60);
+  }
+  function onCleared() {
+    if (!active || step !== 0) return;
+    step = 1;
+    showStep();
+  }
+  async function finish() {
+    active = false;
+    hide();
+    if (Progress.get()) await Progress.setTutorialDone();
+    const p = Progress.get();
+    Game.startLevel(p ? p.currentLevel : 1);
+  }
+  function shouldShow() { const p = Progress.get(); return !!(p && !p.tutorialDone); }
+  return { start: start, onCleared: onCleared, finish: finish, shouldShow: shouldShow };
+})();
+
+/* ---------------- Home: hero, stats, daily, rank, theme ---------------- */
+const Home = (() => {
+  const { $, esc, t } = Core;
+  function render() {
+    const p = Progress.get();
+    if (!p) return;
+    const set = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+    set('#heroLevelName', t('Level') + ' ' + p.currentLevel);
+    const size = boardSizeForLevel(p.currentLevel);
+    set('#heroBoardSize', size + 'x' + size);
+    set('#heroTarget', targetForLevel(p.currentLevel));
+    set('#kpiLevels', Progress.levelsDone() + ' / 500');
+    set('#kpiBest', Progress.bestScore());
+    set('#kpiXp', Progress.xp());
+    const rank = rankForXp(Progress.xp());
+    set('#kpiXpSub', t(rank.rank.key) + ' · ' + t('Level') + ' ' + (Math.floor(Progress.xp() / 100) + 1));
+    const acc = Account.get();
+    const av = $('#homeAccountAvatar'), nm = $('#homeAccountName'), sub = $('#homeAccountSub');
+    if (av && nm && sub) {
+      const guest = Account.isGuest();
+      av.innerHTML = Avatars.svgFor((acc && acc.avatar) || 'fox');
+      nm.textContent = guest ? t('Guest') : acc.name;
+      sub.textContent = guest ? t('Your progress is saved on this device.') : t('Signed in as') + ' ' + acc.contact;
+    }
+    const daily = $('#dailyCard');
+    if (daily) {
+      const dl = Progress.dailyLevel();
+      const done = Progress.dailyDoneToday();
+      daily.classList.toggle('done', done);
+      daily.innerHTML = '<div class="rank-top"><span class="rank-ico">' + Icons.calendar(26) + '</span><div>' +
+        '<p class="rank-name" style="font-size: 18px;">' + esc(t('Daily challenge')) + '</p>' +
+        '<p class="rank-sub">' + esc(t('Level')) + ' ' + dl + ' &middot; ' + esc(t('Daily bonus:')) + ' +' + DAILY_BONUS_XP + ' ' + esc(t('XP')) + '</p></div></div>' +
+        '<p class="note" style="margin-top: 10px;">' + esc(t(done ? 'Daily challenge done for today. Come back tomorrow.' : "Play today's daily level and earn bonus XP.")) + '</p>' +
+        (done ? '' : '<div class="toolbar-row" style="margin-top: 12px;"><button class="btn" type="button" id="dailyPlayBtn">' + esc(t('Play')) + '</button></div>');
+      const btn = daily.querySelector('#dailyPlayBtn');
+      if (btn) btn.addEventListener('click', () => { Game.startLevel(dl, { daily: true }); location.hash = '#play'; });
+    }
+    const rankCard = $('#rankCard');
+    if (rankCard) {
+      const next = rank.next;
+      rankCard.innerHTML = '<div class="rank-top"><span class="rank-ico">' + Icons.trophy(26) + '</span><div>' +
+        '<p class="rank-name">' + esc(t(rank.rank.key)) + '</p>' +
+        '<p class="rank-sub">' + esc(t('Your rank')) + ' &middot; ' + Progress.xp() + ' ' + esc(t('XP')) + '</p></div>' +
+        '<span class="spacer"></span><span class="streak-flame">' + Icons.flame(18) + ' ' + (p.streakCount || 0) + ' ' + esc(t((p.streakCount || 0) === 1 ? 'day' : 'days')) + '</span></div>' +
+        '<div class="target-bar" style="margin: 14px 0 0;"><div class="tb-top"><span>' + esc(next ? t('Next rank') + ': ' + t(next.key) : t('Max rank')) + '</span><span>' + (next ? (Progress.xp() - rank.rank.xp) + ' / ' + (next.xp - rank.rank.xp) + ' ' + esc(t('XP')) : '') + '</span></div>' +
+        '<div class="track"><i style="width: ' + Math.round(rank.progress * 100) + '%;"></i></div></div>';
+    }
+    const themeCard = $('#homeThemeCard');
+    if (themeCard) {
+      const th = themeByKey((acc && acc.boardTheme) || 'classic');
+      themeCard.innerHTML = '<p><b>' + esc(t(th.name)) + '</b> &middot; <span class="note">' + esc(t('Board theme')) + '</span></p>' +
+        '<div class="toolbar-row" style="margin-top: 10px;"><a class="btn ghost small" href="#themes">' + esc(t('Change theme')) + '</a></div>';
+    }
+  }
+  return { render: render };
+})();
+
+/* ---------------- Settings ---------------- */
+const Settings = (() => {
+  const { $, t } = Core;
+  function render() {
+    const themeSub = $('#settingsThemeSub');
+    if (themeSub) {
+      const acc = Account.get();
+      const th = themeByKey((acc && acc.boardTheme) || 'classic');
+      themeSub.textContent = t(th.name);
+    }
+    const soundBtn = $('#soundToggleBtn');
+    if (soundBtn) soundBtn.textContent = t(Core.settings.sound ? 'Sound on' : 'Sound off');
+  }
+  function init() {
+    const soundBtn = document.getElementById('soundToggleBtn');
+    if (soundBtn) soundBtn.addEventListener('click', () => {
+      Core.settings.sound = !Core.settings.sound;
+      Core.saveSettingsNow();
+      const sb = $('#soundBtn');
+      if (sb) sb.classList.toggle('on', Core.settings.sound);
+      render();
+    });
+    const replayBtn = document.getElementById('replayTutorialBtn');
+    if (replayBtn) replayBtn.addEventListener('click', () => { Tutorial.start(); });
+    document.getElementById('clearDataBtn').addEventListener('click', async () => {
+      if (!window.confirm(t('Are you sure you want to delete all data? This cannot be undone.'))) return;
+      await Store.clearAll();
+      try { localStorage.removeItem('nes_blocks_session'); } catch (e) {}
+      await Account.loadSession();
+      await Progress.resetForAccount();
+      await App.reload();
+      Core.toast(t('All data cleared.'));
+    });
+  }
+  return { render, init };
+})();
+
+/* ---------------- Coffee ---------------- */
+const Coffee = (() => {
+  const { $, esc, fmtKs, t, uid } = Core;
+  let shotDataUrl = '';
+  async function renderList() {
+    const el = $('#coffeeList');
+    if (!el) return;
+    const list = (await Store.getAll('coffees')).filter(c => c.accountId === Account.accountId());
+    list.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    if (!list.length) {
+      el.innerHTML = '<div class="empty"><h3>' + esc(t('No coffees yet.')) + '</h3><p>' + esc(t('Your first coffee will show up here.')) + '</p></div>';
+      return;
+    }
+    el.innerHTML = list.map(c =>
+      '<div class="row">' + (c.shot ? '<img class="coffee-thumb" src="' + esc(c.shot) + '" alt="">' : '<span class="coffee-ico">' + Icons.coffee(22) + '</span>') +
+      '<div class="row-main"><p class="row-title">' + esc(c.name || t('Your coffee')) + '</p>' +
+      '<p class="row-sub">' + esc(Core.fmtDate(c.date)) + '</p></div>' +
+      '<span class="row-value num">' + (c.amount ? esc(fmtKs(c.amount)) : '') + '</span></div>'
+    ).join('');
+  }
+  function showCard(which) {
+    ['coffeeFormCard', 'coffeeBrewingCard', 'coffeeThanksCard'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('hidden', id !== which);
+    });
+  }
+  function init() {
+    const shotInput = $('#coffeeShot');
+    $('#coffeeShotBtn').addEventListener('click', () => shotInput.click());
+    shotInput.addEventListener('change', () => {
+      const f = shotInput.files && shotInput.files[0];
+      if (!f) return;
+      $('#coffeeShotName').textContent = f.name;
+      const reader = new FileReader();
+      reader.onload = () => {
+        shotDataUrl = String(reader.result || '');
+        const pv = $('#coffeeShotPreview');
+        pv.innerHTML = '<img src="' + esc(shotDataUrl) + '" alt="">';
+        pv.classList.remove('hidden');
+      };
+      reader.readAsDataURL(f);
+    });
+    $('#coffeeForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!shotDataUrl) { Core.toast(t('Please choose a screenshot first.')); return; }
+      showCard('coffeeBrewingCard');
+      const amount = Core.parseAmount($('#coffeeAmount').value);
+      const item = {
+        id: uid(),
+        accountId: Account.accountId(),
+        name: $('#coffeeName').value.trim(),
+        amount: (!isNaN(amount) && amount > 0) ? Math.round(amount) : 0,
+        date: Core.todayISO(),
+        shot: shotDataUrl
+      };
+      await Store.put('coffees', item);
+      setTimeout(() => {
+        showCard('coffeeThanksCard');
+        Core.toast(t('Thank you, your coffee was saved.'));
+        renderList();
+      }, 1200);
+    });
+    $('#coffeeAgainBtn').addEventListener('click', () => {
+      $('#coffeeForm').reset();
+      shotDataUrl = '';
+      $('#coffeeShotName').textContent = t('No file chosen');
+      $('#coffeeShotPreview').innerHTML = '';
+      $('#coffeeShotPreview').classList.add('hidden');
+      showCard('coffeeFormCard');
+    });
+  }
+  return { init, renderList };
+})();
+
+/* ---------------- App: startup wiring ---------------- */
+const App = (() => {
+  const { $, $$, MAINTENANCE, TERMS_VERSION, applyLang, applyTheme, closeWhatsNew, finishBoot, hideTermsGate, maybeShowWhatsNew, openWhatsNew, renderVersion, route, saveSettingsNow, setBootProgress, setTermsReading } = Core;
+  const settings = Core.settings;
+  async function reload() {
+    await Progress.load();
+    Home.render();
+    Settings.render();
+    Account.renderHome();
+    if (Core.currentRoute() === 'levels') Levels.render();
+    if (Core.currentRoute() === 'themes') Themes.render();
+    if (Core.currentRoute() === 'account') Account.render();
+    if (Core.currentRoute() === 'home') Home.render();
+  }
+  function init() {
+    if (MAINTENANCE) {
+      applyLang(settings.lang, true);
+      const m = $('#maintenanceScreen');
+      if (m) { m.classList.remove('hidden'); m.removeAttribute('aria-hidden'); }
+      Core.hideBootLoader();
+      Core.startMaintenanceTimer();
+      Core.initLofi();
+      return;
+    }
+    setBootProgress(55);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => setBootProgress(75)).catch(() => {});
+    ['coffeeList', 'wnBody', 'levelGroups', 'gameBoard', 'pieceTray', 'themeBody', 'accountBody', 'dailyCard', 'rankCard', 'homeThemeCard'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.setAttribute('data-no-i18n', '');
+    });
+    applyTheme();
+    applyLang(settings.lang);
+    $('#themeBtn').addEventListener('click', () => {
+      settings.theme = settings.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+    });
+    $$('#langSeg button').forEach(b => b.addEventListener('click', () => {
+      applyLang(b.getAttribute('data-lang'));
+      reload();
+      if (Core.currentRoute() === 'levels') Levels.render();
+      if (Core.currentRoute() === 'themes') Themes.render();
+      if (Core.currentRoute() === 'play') Game.onShow();
+    }));
+    const wnLink = $('#whatsNewLink');
+    if (wnLink) wnLink.addEventListener('click', e => { e.preventDefault(); openWhatsNew(Object.keys(Core.WHATS_NEW)); });
+    const wnModal = $('#whatsNewModal');
+    if (wnModal) wnModal.addEventListener('click', e => { if (e.target === wnModal) closeWhatsNew(); });
+    const wnBtn = $('#wnGotIt');
+    if (wnBtn) wnBtn.addEventListener('click', closeWhatsNew);
+    const gate = $('#termsGate');
+    const agreeBtn = $('#termsAgreeBtn');
+    if (agreeBtn) agreeBtn.addEventListener('click', () => {
+      settings.termsAccepted = true;
+      settings.termsVersion = TERMS_VERSION;
+      settings.termsDate = Core.todayISO();
+      saveSettingsNow();
+      hideTermsGate();
+      maybeShowWhatsNew();
+    });
+    const declineBtn = $('#termsDeclineBtn');
+    if (declineBtn) declineBtn.addEventListener('click', () => {
+      $('#termsGateMain').classList.add('hidden');
+      $('#termsDeclineCard').classList.remove('hidden');
+    });
+    const reviewBtn = $('#termsReviewBtn');
+    if (reviewBtn) reviewBtn.addEventListener('click', () => {
+      $('#termsDeclineCard').classList.add('hidden');
+      $('#termsGateMain').classList.remove('hidden');
+    });
+    const fullLink = $('#termsGateFullLink');
+    if (fullLink) fullLink.addEventListener('click', () => {
+      setTermsReading(true);
+      location.hash = '#terms';
+    });
+    window.addEventListener('hashchange', () => {
+      if (location.hash === '#terms' || location.hash === '#cookies') setTermsReading(true);
+      else Core.updateTermsGate();
+      route();
+    });
+    $('#contactForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const q = $('#contactQuestion').value.trim();
+      if (!q) { Core.toast(t('Please write your question first.')); return; }
+      const name = $('#contactName').value.trim();
+      const text = (name ? 'Name: ' + name + '\n' : '') + 'Question: ' + q + '\n(App: NES:Blocks)';
+      window.open('https://t.me/henzofflimits?text=' + encodeURIComponent(text), '_blank');
+    });
+    Game.init();
+    Levels.init();
+    Themes.init();
+    Settings.init();
+    Coffee.init();
+    Store.init().then(async () => {
+      setBootProgress(90);
+      await Account.loadSession();
+      await Account.migrateLegacy();
+      Game.applyTheme();
+      await Progress.load();
+      await reload();
+      route();
+      renderVersion();
+      if (!Core.updateTermsGate()) {
+        maybeShowWhatsNew();
+        if (Tutorial.shouldShow()) Tutorial.start();
+      }
+      finishBoot();
+    });
+  }
+  return { init, reload };
+})();
+App.init();
+</script>
+</body>
+</html>
