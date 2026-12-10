@@ -749,6 +749,14 @@ html.dark .bottom-nav a.on { color: var(--orange); }
 .set-row .set-title { font-weight: 600; }
 .set-row .set-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
 .set-row .btn { flex-shrink: 0; }
+.set-row.wrap { flex-wrap: wrap; }
+.set-row.wrap .set-main { flex: 1 1 100%; }
+.set-row.wrap .tb-seg { margin-top: 10px; }
+
+/* Toolbar position setting, same segmented control as NES:Sudoku. */
+.tb-seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 3px; gap: 2px; flex-wrap: wrap; flex-shrink: 0; }
+.tb-seg button { padding: 7px 13px; border-radius: 9px; font-size: 13.5px; font-weight: 600; color: var(--muted); }
+.tb-seg button.on { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
 
 /* ---------- Contact and coffee ---------- */
 .contact-card, .coffee-form-card { padding: 20px; max-width: 560px; }
@@ -932,8 +940,8 @@ setTimeout(function () { var el = document.getElementById('bootLoader'); if (el)
 
   <!-- ================= PLAY ================= -->
   <section class="view" id="view-play">
-    <div class="board-wrap">
-      <div class="play-top">
+    <div class="board-wrap" id="boardWrap">
+      <div class="play-top" id="gameToolbar">
         <button class="icon-btn" id="playBackBtn" type="button" aria-label="Back to levels" title="Back to levels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg></button>
         <div>
           <h1 style="font-size: 20px;" id="playLevelName">Level 1</h1>
@@ -954,7 +962,7 @@ setTimeout(function () { var el = document.getElementById('bootLoader'); if (el)
       </div>
       <div class="board" id="gameBoard" data-theme="classic"></div>
       <div class="tray" id="pieceTray"></div>
-      <p class="note" style="text-align: center; margin-top: 14px;" data-i18n="Drag a piece onto the board, or tap a piece then tap the board. Fill a full row or column to clear it.">Drag a piece onto the board, or tap a piece then tap the board. Fill a full row or column to clear it.</p>
+      <p class="note" id="playHint" style="text-align: center; margin-top: 14px;" data-i18n="Drag a piece onto the board, or tap a piece then tap the board. Fill a full row or column to clear it.">Drag a piece onto the board, or tap a piece then tap the board. Fill a full row or column to clear it.</p>
     </div>
     <div class="combo-badge" id="comboBadge" aria-hidden="true"></div>
   </section>
@@ -993,6 +1001,16 @@ setTimeout(function () { var el = document.getElementById('bootLoader'); if (el)
           <p class="set-sub" id="settingsThemeSub"></p>
         </div>
         <a class="btn ghost small" href="#themes" data-i18n="Change">Change</a>
+      </div>
+      <div class="set-row wrap">
+        <div class="set-main">
+          <p class="set-title" data-i18n="Toolbar">Toolbar</p>
+          <p class="set-sub" data-i18n="Choose where the game toolbar sits while you play.">Choose where the game toolbar sits while you play.</p>
+        </div>
+        <div class="tb-seg" id="toolbarSeg" role="group" aria-label="Toolbar position">
+          <button type="button" data-tb="below" class="on" data-i18n="Below board">Below board</button>
+          <button type="button" data-tb="above" data-i18n="Above board">Above board</button>
+        </div>
       </div>
       <div class="set-row">
         <div class="set-main">
@@ -1293,11 +1311,14 @@ setTimeout(function () { var el = document.getElementById('bootLoader'); if (el)
 const Core = (() => {
 /* Version rule: bump the version on every deployment. Patch number for fixes, minor number for new features. */
 /* Rule for future updates: add a new WHATS_NEW entry and bump APP_VERSION, the dialog appears by itself after the update. */
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.1.1';
 const TERMS_VERSION = '1.0';
 /* Maintenance mode: set MAINTENANCE = true and deploy to show maintenance during an update, then deploy the new version with MAINTENANCE = false to go live. */
-const MAINTENANCE = false;
+const MAINTENANCE = true;
 const WHATS_NEW = {
+  '1.1.1': [
+    'Toolbar position setting: put the game toolbar below the board or above it, from Settings.'
+  ],
   '1.1.0': [
     'Endless levels: the 500 cap is gone, play as far as you can go.',
     'Harder from level 21: higher targets, the board grows every 15 levels, and trickier pieces.',
@@ -1315,6 +1336,7 @@ const WHATS_NEW = {
 };
 /* Patch Notes dates, one per version in WHATS_NEW. Newest version is listed first in the Patch Notes view. */
 const PATCH_DATES = {
+  '1.1.1': '10 Dec 2026',
   '1.1.0': '10 Dec 2026',
   '1.0.0': '10 Dec 2026'
 };
@@ -1368,7 +1390,7 @@ const SETTINGS_KEY = 'nes_blocks_settings';
 const DEFAULT_SETTINGS = {
   theme: 'light', lang: 'en', lastSeenVersion: '',
   termsAccepted: false, termsVersion: '', termsDate: '',
-  sound: true
+  sound: true, toolbarPos: 'below'
 };
 let settings = Object.assign({}, DEFAULT_SETTINGS);
 try {
@@ -1411,6 +1433,8 @@ const I18N_EN = {
   'Target score': 'Target score', 'All levels': 'All levels',
   'Levels completed': 'Levels completed', 'Best score': 'Best score', 'Total XP': 'Total XP',
   'Board theme': 'Board theme', 'Change theme': 'Change theme', 'Change': 'Change',
+  'Toolbar': 'Toolbar', 'Choose where the game toolbar sits while you play.': 'Choose where the game toolbar sits while you play.',
+  'Below board': 'Below board', 'Above board': 'Above board',
   'Endless levels. Reach the target score to unlock the next one. From level 21 the board grows every 15 levels, up to 12x12.': 'Endless levels. Reach the target score to unlock the next one. From level 21 the board grows every 15 levels, up to 12x12.',
   'Score': 'Score', 'Target': 'Target', 'Best': 'Best',
   'Target progress': 'Target progress',
@@ -1535,6 +1559,8 @@ const I18N_MY = {
   'Target score': 'ပစ်မှတ်ရမှတ်', 'All levels': 'အဆင့်အားလုံး',
   'Levels completed': 'ပြီးပြီတဲ့ အဆင့်များ', 'Best score': 'အကောင်းဆုံး ရမှတ်', 'Total XP': 'စုစုပေါင်း XP',
   'Board theme': 'ဘုတ် အပြင်အဆင်', 'Change theme': 'အပြင်အဆင် ပြောင်းမယ်', 'Change': 'ပြောင်းမယ်',
+  'Toolbar': 'ကိရိယာဘား', 'Choose where the game toolbar sits while you play.': 'ကစားနေစဉ် ကိရိယာဘား ဘယ်မှာ ထားမလဲ ရွေးပါ။',
+  'Below board': 'ဘုတ်အောက်', 'Above board': 'ဘုတ်အပေါ်',
   'Endless levels. Reach the target score to unlock the next one. From level 21 the board grows every 15 levels, up to 12x12.': 'အဆုံးမရှိ အဆင့်များ။ ပစ်မှတ်ရမှတ် ရောက်ရင် နောက်အဆင့် ပွင့်ပါတယ်။ အဆင့် ၂၁ က စပြီး အဆင့် ၁၅ တိုင်းမှာ ဘုတ်က တစ်ကွက် ကြီးလာပြီး 12x12 အထိ ရောက်ပါတယ်။',
   'Score': 'ရမှတ်', 'Target': 'ပစ်မှတ်', 'Best': 'အကောင်းဆုံး',
   'Target progress': 'ပစ်မှတ် တိုးတက်မှု',
@@ -2951,14 +2977,29 @@ const Game = (() => {
       setTimeout(clearPreview, 260);
     }
   }
+  /* Toolbar position, same idea as NES:Sudoku. Below (default) puts the
+     toolbar between the tray and the hint note; Above puts it back at the
+     top, as it was before this setting existed. Beside is not offered:
+     the toolbar row holds the level title, so as a side column it would
+     crowd the board and wrap the title. */
+  function positionToolbar() {
+    const tb = $('#gameToolbar'), wrap = $('#boardWrap'), hint = $('#playHint');
+    if (!tb || !wrap) return;
+    const pos = Core.settings.toolbarPos || 'below';
+    if (pos === 'above') { wrap.insertBefore(tb, wrap.firstChild); }
+    else if (hint) { wrap.insertBefore(tb, hint); }
+    else { wrap.appendChild(tb); }
+  }
   function onShow() {
     if (!board.length) {
       const p = Progress.get();
       startLevel(p ? p.currentLevel : 1);
+      positionToolbar();
       return;
     }
     updateHud();
     applyTheme();
+    positionToolbar();
   }
   function init() {
     const trayEl = $('#pieceTray');
@@ -2975,19 +3016,20 @@ const Game = (() => {
       Core.saveSettingsNow();
       soundBtn.classList.toggle('on', Core.settings.sound);
     });
+    positionToolbar();
   }
   function state() {
     return { level: level, n: n, score: score, target: target, board: board, tray: tray, paused: paused, over: over, won: won };
   }
   return {
     init: init, onShow: onShow, startLevel: startLevel, startPractice: startPractice,
-    placePiece: placePiece, applyTheme: applyTheme, state: state,
+    placePiece: placePiece, applyTheme: applyTheme, state: state, positionToolbar: positionToolbar,
     _test: {
       boardSizeForLevel: boardSizeForLevel, targetForLevel: targetForLevel,
       canPlace: canPlace, findClears: findClears, clearLines: clearLines, emptyBoard: emptyBoard,
       placeOn: placeOn, anyFits: anyFits, randomPiece: randomPiece,
       startLevel: startLevel, startPractice: startPractice, placePiece: placePiece, state: state,
-      showPreview: showPreview, clearPreview: clearPreview
+      showPreview: showPreview, clearPreview: clearPreview, positionToolbar: positionToolbar
     }
   };
 })();
@@ -3258,8 +3300,19 @@ const Settings = (() => {
     }
     const soundBtn = $('#soundToggleBtn');
     if (soundBtn) soundBtn.textContent = t(Core.settings.sound ? 'Sound on' : 'Sound off');
+    const seg = $('#toolbarSeg');
+    if (seg) seg.querySelectorAll('[data-tb]').forEach(b => b.classList.toggle('on', b.getAttribute('data-tb') === (Core.settings.toolbarPos || 'below')));
   }
   function init() {
+    const seg = document.getElementById('toolbarSeg');
+    if (seg) seg.addEventListener('click', e => {
+      const b = e.target.closest('[data-tb]');
+      if (!b) return;
+      Core.settings.toolbarPos = b.getAttribute('data-tb');
+      Core.saveSettingsNow();
+      seg.querySelectorAll('[data-tb]').forEach(x => x.classList.toggle('on', x === b));
+      if (typeof Game !== 'undefined' && Game.positionToolbar) Game.positionToolbar();
+    });
     const soundBtn = document.getElementById('soundToggleBtn');
     if (soundBtn) soundBtn.addEventListener('click', () => {
       Core.settings.sound = !Core.settings.sound;
