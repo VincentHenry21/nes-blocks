@@ -293,21 +293,22 @@ html.dark .row-value.in { color: var(--orange); }
 .board-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
 .board-head .board-size { font-size: 13px; font-weight: 700; color: var(--muted); }
 .score-row { display: flex; gap: 10px; margin-bottom: 12px; }
-.score-box { flex: 1; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 10px 12px; text-align: center; }
+.score-box { flex: 1; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 10px 12px; text-align: center; box-shadow: var(--shadow-sm); }
+.score-box.hot { border-color: var(--orange); background: var(--orange-soft); }
 .score-box .sb-label { font-size: 12px; font-weight: 600; color: var(--muted); }
-.score-box .sb-value { font-family: var(--font-head); font-size: 20px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.score-box .sb-value { font-family: var(--font-head); font-size: 24px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
 .target-bar { margin: 0 0 14px; }
 .target-bar .tb-top { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
 .target-bar .tb-top b { color: var(--ink); }
 .board {
   --n: 8;
   --cell-empty: #e9e2dd;
-  --cell-line: #f3efec;
+  --cell-line: #ddd5cf;
   --cell-bg: #fff;
   display: grid;
   grid-template-columns: repeat(var(--n), 1fr);
-  gap: 3px;
-  background: var(--cell-bg);
+  gap: 4px;
+  background: var(--cell-line);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   padding: 8px;
@@ -318,7 +319,7 @@ html.dark .row-value.in { color: var(--orange); }
   -webkit-user-select: none;
 }
 .board .cell {
-  border-radius: 5px;
+  border-radius: 7px;
   background: var(--cell-empty);
   transition: background 0.12s ease, transform 0.12s ease;
 }
@@ -328,7 +329,7 @@ html.dark .row-value.in { color: var(--orange); }
 .board .cell.filled.c3 { background: var(--p3); }
 .board .cell.filled.c4 { background: var(--p4); }
 .board .cell.filled.c5 { background: var(--p5); }
-.board .cell.ghost { background: var(--orange-soft); outline: 2px dashed var(--orange); outline-offset: -2px; }
+.board .cell.ghost { background: var(--orange-soft); outline: 2px dashed var(--orange); outline-offset: -2px; transform: scale(1.06); }
 .board .cell.ghost.bad { background: var(--red-soft); outline-color: var(--red); }
 .board .cell.clearing { animation: cellClear 0.35s ease forwards; }
 @keyframes cellClear {
@@ -352,34 +353,34 @@ html[data-board-theme="peach"] { --p1: #fb923c; --p2: #f472b6; --p3: #f59e0b; --
 html[data-board-theme="sky"] { --p1: #38bdf8; --p2: #2563eb; --p3: #06b6d4; --p4: #818cf8; --p5: #0ea5e9; }
 html[data-board-theme="rose"] { --p1: #f472b6; --p2: #e11d48; --p3: #fb7185; --p4: #a855f7; --p5: #db2777; }
 /* Board themes: the theme sets the board surface and the five piece colors. */
-.board[data-theme="dark"] { --cell-empty: #2a2723; --cell-bg: #1e1a17; }
-html.dark .board[data-theme="classic"] { --cell-empty: #332a24; --cell-bg: #1e1815; }
-.board[data-theme="forest"] { --cell-empty: #d8e8d5; --cell-bg: #eef6ec; }
-html.dark .board[data-theme="forest"] { --cell-empty: #243528; --cell-bg: #161f1a; }
-.board[data-theme="ocean"] { --cell-empty: #d5e5f2; --cell-bg: #eef5fb; }
-html.dark .board[data-theme="ocean"] { --cell-empty: #223140; --cell-bg: #151c26; }
-.board[data-theme="sunset"] { --cell-empty: #fbe3d3; --cell-bg: #fdf1e7; }
-html.dark .board[data-theme="sunset"] { --cell-empty: #3d2a22; --cell-bg: #241a15; }
-.board[data-theme="christmas"] { --cell-empty: #f3dcdc; --cell-bg: #fbf0f0; }
-html.dark .board[data-theme="christmas"] { --cell-empty: #3a2323; --cell-bg: #211515; }
-.board[data-theme="mint"] { --cell-empty: #d3efe4; --cell-bg: #eefaf5; }
-html.dark .board[data-theme="mint"] { --cell-empty: #223830; --cell-bg: #141f1a; }
-.board[data-theme="peach"] { --cell-empty: #fbe4d8; --cell-bg: #fdf3ec; }
-html.dark .board[data-theme="peach"] { --cell-empty: #3d2b23; --cell-bg: #241a15; }
-.board[data-theme="sky"] { --cell-empty: #d8e9fb; --cell-bg: #eff6fd; }
-html.dark .board[data-theme="sky"] { --cell-empty: #223242; --cell-bg: #151d27; }
-.board[data-theme="rose"] { --cell-empty: #f9dce8; --cell-bg: #fdf0f6; }
-html.dark .board[data-theme="rose"] { --cell-empty: #3d2432; --cell-bg: #241419; }
+.board[data-theme="dark"] { --cell-empty: #2a2723; --cell-bg: #1e1a17; --cell-line: #100d0b; }
+html.dark .board[data-theme="classic"] { --cell-empty: #332a24; --cell-bg: #1e1815; --cell-line: #120e0b; }
+.board[data-theme="forest"] { --cell-empty: #d8e8d5; --cell-bg: #eef6ec; --cell-line: #c3d8bf; }
+html.dark .board[data-theme="forest"] { --cell-empty: #243528; --cell-bg: #161f1a; --cell-line: #0e1510; }
+.board[data-theme="ocean"] { --cell-empty: #d5e5f2; --cell-bg: #eef5fb; --cell-line: #bcd3e6; }
+html.dark .board[data-theme="ocean"] { --cell-empty: #223140; --cell-bg: #151c26; --cell-line: #0d1219; }
+.board[data-theme="sunset"] { --cell-empty: #fbe3d3; --cell-bg: #fdf1e7; --cell-line: #f3cdb2; }
+html.dark .board[data-theme="sunset"] { --cell-empty: #3d2a22; --cell-bg: #241a15; --cell-line: #170f0b; }
+.board[data-theme="christmas"] { --cell-empty: #f3dcdc; --cell-bg: #fbf0f0; --cell-line: #e6c4c4; }
+html.dark .board[data-theme="christmas"] { --cell-empty: #3a2323; --cell-bg: #211515; --cell-line: #150c0c; }
+.board[data-theme="mint"] { --cell-empty: #d3efe4; --cell-bg: #eefaf5; --cell-line: #b7e2cf; }
+html.dark .board[data-theme="mint"] { --cell-empty: #223830; --cell-bg: #141f1a; --cell-line: #0c130e; }
+.board[data-theme="peach"] { --cell-empty: #fbe4d8; --cell-bg: #fdf3ec; --cell-line: #f2cdb4; }
+html.dark .board[data-theme="peach"] { --cell-empty: #3d2b23; --cell-bg: #241a15; --cell-line: #171009; }
+.board[data-theme="sky"] { --cell-empty: #d8e9fb; --cell-bg: #eff6fd; --cell-line: #bdd7f2; }
+html.dark .board[data-theme="sky"] { --cell-empty: #223242; --cell-bg: #151d27; --cell-line: #0c1219; }
+.board[data-theme="rose"] { --cell-empty: #f9dce8; --cell-bg: #fdf0f6; --cell-line: #f0c2d6; }
+html.dark .board[data-theme="rose"] { --cell-empty: #3d2432; --cell-bg: #241419; --cell-line: #180c13; }
 
 /* ---------- Pieces tray ---------- */
 .tray {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
-  margin-top: 16px; max-width: 460px; margin-left: auto; margin-right: auto;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+  margin-top: 18px; max-width: 460px; margin-left: auto; margin-right: auto;
 }
 .tray-slot {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md);
-  min-height: 84px; display: grid; place-items: center; padding: 10px;
-  touch-action: none;
+  min-height: 88px; display: grid; place-items: center; padding: 12px;
+  touch-action: none; box-shadow: var(--shadow-sm);
 }
 .tray-slot.used { opacity: 0.35; }
 .piece { display: grid; gap: 2px; cursor: grab; touch-action: none; }
@@ -413,6 +414,20 @@ html.dark .board[data-theme="rose"] { --cell-empty: #3d2432; --cell-bg: #241419;
 }
 html.dark .combo-badge { color: var(--orange); text-shadow: 0 2px 0 rgba(0,0,0,0.5); }
 .combo-badge.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.combo-badge.lv2 { font-size: 40px; }
+.combo-badge.lv3 { font-size: 46px; color: var(--red); }
+.combo-badge.lv4 { font-size: 52px; color: var(--red); }
+
+/* ---------- Clear effects: particles, score pops, cheers ----------
+   All fx- classes are new in 1.2.0; burstFly is the existing keyframe
+   from the thanks state, reused here so no second fly animation exists. */
+.fx-particle { position: fixed; z-index: 310; width: 10px; height: 10px; border-radius: 3px; pointer-events: none; animation: burstFly 0.7s ease-out forwards; }
+.fx-scorepop { position: fixed; z-index: 310; pointer-events: none; font-family: var(--font-head); font-size: 28px; font-weight: 700; color: var(--orange-dark); text-shadow: 0 2px 0 rgba(255,255,255,0.7); animation: scoreRise 0.9s ease-out forwards; }
+html.dark .fx-scorepop { color: var(--orange); text-shadow: 0 2px 0 rgba(0,0,0,0.5); }
+.fx-cheer { position: fixed; z-index: 310; pointer-events: none; font-family: var(--font-head); font-size: 20px; font-weight: 700; color: var(--orange-dark); text-shadow: 0 2px 0 rgba(255,255,255,0.7); animation: cheerFloat 1.2s ease-out forwards; }
+html.dark .fx-cheer { color: var(--orange); text-shadow: 0 2px 0 rgba(0,0,0,0.5); }
+@keyframes scoreRise { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.7); } 25% { opacity: 1; transform: translate(-50%, -80%) scale(1.05); } 100% { opacity: 0; transform: translate(-50%, -220%) scale(1); } }
+@keyframes cheerFloat { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); } 25% { opacity: 1; transform: translate(-50%, -70%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -160%) scale(1); } }
 
 /* ---------- Level select ---------- */
 .level-group { margin-bottom: 22px; }
@@ -499,6 +514,8 @@ html.dark .rank-ico { color: var(--orange); }
 .game-modal .gm-score { font-family: var(--font-head); font-size: 40px; font-weight: 700; margin: 10px 0 2px; font-variant-numeric: tabular-nums; }
 .game-modal .gm-sub { color: var(--muted); font-size: 14px; }
 .game-modal .gm-xp { font-weight: 700; color: var(--orange-dark); margin-top: 8px; }
+.game-modal .gm-cheer { font-family: var(--font-head); font-size: 18px; font-weight: 700; color: var(--orange-dark); margin-top: 10px; }
+html.dark .game-modal .gm-cheer { color: var(--orange); }
 html.dark .game-modal .gm-xp { color: var(--orange); }
 .game-modal .toolbar-row { justify-content: center; margin-top: 20px; }
 .play-top { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
@@ -506,34 +523,46 @@ html.dark .game-modal .gm-xp { color: var(--orange); }
 .sound-btn.on { color: var(--orange-dark); background: var(--orange-soft); }
 html.dark .sound-btn.on { color: var(--orange); }
 
-/* ---------- Patch Notes timeline ----------
-   One vertical hairline with a dot per version, newest first.
-   The newest entry carries a Latest tag and a filled dot. */
-.pn-timeline { position: relative; margin-top: 4px; padding-left: 28px; }
-.pn-timeline::before {
-  content: ''; position: absolute; left: 8px; top: 8px; bottom: 8px; width: 1px;
-  background: var(--line);
+/* ---------- Patch Notes path ----------
+   A winding path: each version is a milestone stop along the journey,
+   newest first. On phones the path runs down the left; from 768px it
+   winds down the middle with stops alternating left and right. */
+.path-wrap { position: relative; margin-top: 8px; padding: 4px 0 4px 46px; }
+.path-wrap::before {
+  content: ''; position: absolute; left: 15px; top: 12px; bottom: 12px; width: 3px;
+  border-radius: 2px; background: linear-gradient(var(--orange), var(--line-strong));
 }
-.pn-item { position: relative; padding: 0 0 24px; }
-.pn-item:last-child { padding-bottom: 4px; }
-.pn-dot {
-  position: absolute; left: -28px; top: 2px; width: 17px; height: 17px;
-  border-radius: 50%; background: var(--surface);
-  border: 2px solid var(--orange);
+.path-stop { position: relative; padding: 0 0 26px; }
+.path-stop:last-child { padding-bottom: 4px; }
+.path-node {
+  position: absolute; left: -46px; top: 0; width: 33px; height: 33px;
+  border-radius: 50%; background: var(--surface); border: 2px solid var(--orange);
+  color: var(--orange-dark); font-family: var(--font-head); font-size: 14px; font-weight: 700;
+  display: grid; place-items: center;
 }
-.pn-item.latest .pn-dot { background: var(--orange); box-shadow: 0 0 0 4px var(--orange-soft); }
-.pn-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.pn-ver { font-family: var(--font-head); font-size: 17px; font-weight: 700; }
-.pn-latest {
+html.dark .path-node { color: var(--orange); }
+.path-stop.latest .path-node { background: var(--orange); color: #fff; box-shadow: 0 0 0 4px var(--orange-soft); }
+.path-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 14px 16px; box-shadow: var(--shadow-sm); }
+.path-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.path-ver { font-family: var(--font-head); font-size: 17px; font-weight: 700; }
+.path-latest {
   font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
   color: #fff; background: var(--orange); border-radius: 999px; padding: 3px 8px;
 }
-.pn-date { font-size: 12.5px; color: var(--muted); }
-.pn-bullets { margin: 8px 0 0; padding: 0; list-style: none; }
-.pn-bullets li { position: relative; padding-left: 16px; font-size: 14px; line-height: 1.55; color: var(--ink); margin-top: 6px; }
-.pn-bullets li::before {
+.path-date { font-size: 12.5px; color: var(--muted); background: var(--surface-3); border-radius: 999px; padding: 3px 8px; }
+.path-bullets { margin: 8px 0 0; padding: 0; list-style: none; }
+.path-bullets li { position: relative; padding-left: 16px; font-size: 14px; line-height: 1.55; color: var(--ink); margin-top: 6px; }
+.path-bullets li::before {
   content: ''; position: absolute; left: 0; top: 8px; width: 6px; height: 6px;
   border-radius: 50%; background: var(--orange);
+}
+@media (min-width: 768px) {
+  .path-wrap { padding-left: 0; }
+  .path-wrap::before { left: 50%; transform: translateX(-50%); }
+  .path-stop { width: 50%; padding: 0 34px 30px 0; }
+  .path-stop:nth-child(even) { margin-left: 50%; padding: 0 0 30px 34px; }
+  .path-stop:nth-child(odd) .path-node { left: auto; right: -17px; }
+  .path-stop:nth-child(even) .path-node { left: -17px; }
 }
 
 /* ---------- Confetti (goal reached) ---------- */
@@ -685,7 +714,11 @@ html.dark .bottom-nav a.on { color: var(--orange); }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   .view.active { animation: none; }
   .confetti-piece { display: none !important; }
+  .fx-particle, .fx-scorepop, .fx-cheer { display: none !important; }
 }
+/* Animations setting off: same kill switch as reduced motion, by choice. */
+html.fx-off *, html.fx-off *::before, html.fx-off *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+html.fx-off .confetti-piece, html.fx-off .fx-particle, html.fx-off .fx-scorepop, html.fx-off .fx-cheer { display: none !important; }
 
 /* ---------- Maintenance timer ---------- */
 .maintenance-timer { font-family: var(--font-head); font-size: 20px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -828,7 +861,7 @@ html.dark .coffee-ico { color: var(--orange); }
     <img class="maintenance-logo" src="logo-orange.png" alt="">
     <h1 data-i18n="Under maintenance">Under maintenance</h1>
     <p data-i18n="We're updating NES:Blocks. We'll be back soon.">We're updating NES:Blocks. We'll be back soon.</p>
-    <p class="maintenance-timer" id="maintenanceTimer">Back in about 10:00</p>
+    <p class="maintenance-timer" id="maintenanceTimer">Under maintenance for 00:00:00</p>
     <div class="lofi" id="lofiPlayer">
       <p class="lofi-title" data-i18n="Lofi while you wait">Lofi while you wait</p>
       <div class="lofi-row">
@@ -1015,7 +1048,7 @@ setTimeout(function () { var el = document.getElementById('bootLoader'); if (el)
       <div class="set-row">
         <div class="set-main">
           <p class="set-title" data-i18n="Sound">Sound</p>
-          <p class="set-sub" data-i18n="Short blips when you place a piece or clear a line.">Short blips when you place a piece or clear a line.</p>
+          <p class="set-sub" data-i18n="Pleasant sounds when you place a piece or clear a line.">Pleasant sounds when you place a piece or clear a line.</p>
         </div>
         <button class="btn ghost small" type="button" id="soundToggleBtn" data-i18n="Sound on">Sound on</button>
       </div>
@@ -1045,6 +1078,46 @@ setTimeout(function () { var el = document.getElementById('bootLoader'); if (el)
           <p class="set-sub" data-i18n="Delete every level, XP, theme, coffee record and account from this device. This cannot be undone.">Delete every level, XP, theme, coffee record and account from this device. This cannot be undone.</p>
         </div>
         <button class="btn danger small" type="button" id="clearDataBtn" data-i18n="Clear data">Clear data</button>
+      </div>
+    </div>
+    <div class="card set-card" style="max-width: 680px; margin-top: 16px;">
+      <div class="set-row wrap">
+        <div class="set-main">
+          <p class="set-title" data-i18n="Gameplay">Gameplay</p>
+          <p class="set-sub" data-i18n="Sound volume, ghost preview, animations, and vibration.">Sound volume, ghost preview, animations, and vibration.</p>
+        </div>
+      </div>
+      <div class="set-row wrap">
+        <div class="set-main">
+          <p class="set-title" data-i18n="Sound effects volume">Sound effects volume</p>
+          <p class="set-sub" data-i18n="Choose how loud the game sounds are.">Choose how loud the game sounds are.</p>
+        </div>
+        <div class="tb-seg" id="sfxVolSeg" role="group" aria-label="Sound effects volume">
+          <button type="button" data-vol="off" data-i18n="Off">Off</button>
+          <button type="button" data-vol="low" data-i18n="Low">Low</button>
+          <button type="button" data-vol="high" class="on" data-i18n="High">High</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <div class="set-main">
+          <p class="set-title" data-i18n="Ghost preview">Ghost preview</p>
+          <p class="set-sub" data-i18n="Show where a piece will land before you drop it.">Show where a piece will land before you drop it.</p>
+        </div>
+        <button class="btn ghost small" type="button" id="ghostToggleBtn" data-i18n="On">On</button>
+      </div>
+      <div class="set-row">
+        <div class="set-main">
+          <p class="set-title" data-i18n="Animations">Animations</p>
+          <p class="set-sub" data-i18n="Celebrations, pops, and smooth moves.">Celebrations, pops, and smooth moves.</p>
+        </div>
+        <button class="btn ghost small" type="button" id="animToggleBtn" data-i18n="On">On</button>
+      </div>
+      <div class="set-row">
+        <div class="set-main">
+          <p class="set-title" data-i18n="Vibration">Vibration</p>
+          <p class="set-sub" data-i18n="A small buzz when you place a piece or clear a line.">A small buzz when you place a piece or clear a line.</p>
+        </div>
+        <button class="btn ghost small" type="button" id="vibToggleBtn" data-i18n="On">On</button>
       </div>
     </div>
     <div class="card set-card" style="max-width: 680px; margin-top: 16px;">
@@ -1311,11 +1384,19 @@ setTimeout(function () { var el = document.getElementById('bootLoader'); if (el)
 const Core = (() => {
 /* Version rule: bump the version on every deployment. Patch number for fixes, minor number for new features. */
 /* Rule for future updates: add a new WHATS_NEW entry and bump APP_VERSION, the dialog appears by itself after the update. */
-const APP_VERSION = '1.1.1';
+const APP_VERSION = '1.2.0';
 const TERMS_VERSION = '1.0';
 /* Maintenance mode: set MAINTENANCE = true and deploy to show maintenance during an update, then deploy the new version with MAINTENANCE = false to go live. */
-const MAINTENANCE = false;
+const MAINTENANCE = true;
 const WHATS_NEW = {
+  '1.2.0': [
+    'Maintenance now shows a stopwatch that counts up while the app is under maintenance.',
+    'More fun: bigger line-clear bursts, floating score popups, combo streaks that grow, and a bigger win celebration.',
+    'A cleaner Block Blast look: rounder board cells, clearer grid lines, a tidier tray, and a bolder score bar.',
+    'New Gameplay settings: sound volume, ghost preview, animations, and vibration.',
+    'New sounds: a soft pop on place, a rising chime on clears, a fanfare on win, and a low tone on game over.',
+    'Patch Notes is now a path: each version is a milestone stop along the journey.'
+  ],
   '1.1.1': [
     'Toolbar position setting: put the game toolbar below the board or above it, from Settings.'
   ],
@@ -1336,6 +1417,7 @@ const WHATS_NEW = {
 };
 /* Patch Notes dates, one per version in WHATS_NEW. Newest version is listed first in the Patch Notes view. */
 const PATCH_DATES = {
+  '1.2.0': '10 Dec 2026',
   '1.1.1': '10 Dec 2026',
   '1.1.0': '10 Dec 2026',
   '1.0.0': '10 Dec 2026'
@@ -1390,7 +1472,7 @@ const SETTINGS_KEY = 'nes_blocks_settings';
 const DEFAULT_SETTINGS = {
   theme: 'light', lang: 'en', lastSeenVersion: '',
   termsAccepted: false, termsVersion: '', termsDate: '',
-  sound: true, toolbarPos: 'below'
+  sound: true, toolbarPos: 'below', sfxVolume: 'high', ghostPreview: true, animations: true, vibration: true
 };
 let settings = Object.assign({}, DEFAULT_SETTINGS);
 try {
@@ -1412,7 +1494,7 @@ const I18N_EN = {
   'Every version of NES:Blocks, newest first.': 'Every version of NES:Blocks, newest first.',
   'Under maintenance': 'Under maintenance',
   "We're updating NES:Blocks. We'll be back soon.": "We're updating NES:Blocks. We'll be back soon.",
-  'Back in about': 'Back in about', 'Almost done, checking...': 'Almost done, checking...',
+  'Under maintenance for': 'Under maintenance for',
   'Lofi while you wait': 'Lofi while you wait', 'Music unavailable right now': 'Music unavailable right now',
   'Developed by HEZ Lab': 'Developed by HEZ Lab', 'Support us at NES Digital Hub': 'Support us at NES Digital Hub',
   'NES:Blocks runs fully in your browser. Your progress stays on your device.': 'NES:Blocks runs fully in your browser. Your progress stays on your device.',
@@ -1475,8 +1557,26 @@ const I18N_EN = {
   'Skip': 'Skip', 'Next': 'Next', 'Start playing': 'Start playing',
   'Locked': 'Locked', 'Completed': 'Completed', 'Current': 'Current',
   'Pick a board theme, manage sound, replay the tutorial, and clear everything if you ever need to start over.': 'Pick a board theme, manage sound, replay the tutorial, and clear everything if you ever need to start over.',
-  'Sound': 'Sound', 'Short blips when you place a piece or clear a line.': 'Short blips when you place a piece or clear a line.',
+  'Sound': 'Sound', 'Pleasant sounds when you place a piece or clear a line.': 'Pleasant sounds when you place a piece or clear a line.',
   'Sound on': 'Sound on', 'Sound off': 'Sound off',
+  'Gameplay': 'Gameplay',
+  'Sound volume, ghost preview, animations, and vibration.': 'Sound volume, ghost preview, animations, and vibration.',
+  'Sound effects volume': 'Sound effects volume',
+  'Choose how loud the game sounds are.': 'Choose how loud the game sounds are.',
+  'Off': 'Off', 'Low': 'Low', 'High': 'High', 'On': 'On',
+  'Ghost preview': 'Ghost preview',
+  'Show where a piece will land before you drop it.': 'Show where a piece will land before you drop it.',
+  'Animations': 'Animations',
+  'Celebrations, pops, and smooth moves.': 'Celebrations, pops, and smooth moves.',
+  'Vibration': 'Vibration',
+  'A small buzz when you place a piece or clear a line.': 'A small buzz when you place a piece or clear a line.',
+  'Nice move!': 'Nice move!',
+  'Keep going!': 'Keep going!',
+  'Brilliant!': 'Brilliant!',
+  'On fire!': 'On fire!',
+  'Super combo!': 'Super combo!',
+  'Amazing!': 'Amazing!',
+  'Daily challenge complete!': 'Daily challenge complete!',
   'Replay the guided tutorial.': 'Replay the guided tutorial.', 'Replay tutorial': 'Replay tutorial',
   'Open account': 'Open account',
   'Your data stays on this device': 'Your data stays on this device',
@@ -1538,7 +1638,7 @@ const I18N_MY = {
   'Every version of NES:Blocks, newest first.': 'NES:Blocks ရဲ့ ဗားရှင်းတိုင်း၊ အသစ်ဆုံးက အရင်ဆုံး။',
   'Under maintenance': 'ပြုပြင်နေပါတယ်',
   "We're updating NES:Blocks. We'll be back soon.": 'NES:Blocks ကို အပ်ဒိတ်လုပ်နေပါတယ်။ မကြာခင် ပြန်လာပါမယ်။',
-  'Back in about': 'ပြန်လာဖို့ ကျန်တာ', 'Almost done, checking...': 'ပြီးခါနီးပါပြီ၊ စစ်နေပါတယ်...',
+  'Under maintenance for': 'ပြုပြင်နေသည်မှာ',
   'Lofi while you wait': 'စောင့်နေစဉ် Lofi နားထောင်ပါ', 'Music unavailable right now': 'အခုသီချင်း မရနိုင်သေးပါ',
   'Developed by HEZ Lab': 'HEZ Lab က တည်ဆောက်ထားပါတယ်', 'Support us at NES Digital Hub': 'NES Digital Hub မှာ အားပေးပါ',
   'NES:Blocks runs fully in your browser. Your progress stays on your device.': 'NES:Blocks က သင့် browser ထဲမှာ အပြည့်အဝ အလုပ်လုပ်ပါတယ်။ သင့်တိုးတက်မှုတွေက ဒီစက်ပေါ်မှာပဲ ရှိပါတယ်။',
@@ -1601,8 +1701,26 @@ const I18N_MY = {
   'Skip': 'ကျော်မယ်', 'Next': 'နောက်တစ်ခု', 'Start playing': 'စကစားမယ်',
   'Locked': 'သော့ခတ်ထားပါတယ်', 'Completed': 'ပြီးပါပြီ', 'Current': 'လက်ရှိ',
   'Pick a board theme, manage sound, replay the tutorial, and clear everything if you ever need to start over.': 'ဘုတ် အပြင်အဆင် ရွေးပါ၊ အသံ စီမံပါ၊ သင်ခန်းစာ ပြန်ကြည့်ပါ၊ အစက ပြန်စချင်ရင် အားလုံး ရှင်းနိုင်ပါတယ်။',
-  'Sound': 'အသံ', 'Short blips when you place a piece or clear a line.': 'အပိုင်းချတဲ့အခါ ဒါမှမဟုတ် လိုင်းရှင်းတဲ့အခါ အသံတိုလေးတွေ မြည်ပါတယ်။',
+  'Sound': 'အသံ', 'Pleasant sounds when you place a piece or clear a line.': 'အပိုင်းချတဲ့အခါ ဒါမှမဟုတ် လိုင်းရှင်းတဲ့အခါ သာယာသော အသံတွေ မြည်ပါတယ်။',
   'Sound on': 'အသံ ဖွင့်ထားတယ်', 'Sound off': 'အသံ ပိတ်ထားတယ်',
+  'Gameplay': 'ဂိမ်းကစားနည်း',
+  'Sound volume, ghost preview, animations, and vibration.': 'အသံအတိုးအကျယ်၊ အရိပ်ပြခြင်း၊ လှုပ်ရှားမှုများနှင့် တုန်ခါမှု။',
+  'Sound effects volume': 'အသံထွက် အသံအတိုးအကျယ်',
+  'Choose how loud the game sounds are.': 'ဂိမ်းအသံ ဘယ်လောက်ကျယ်မလဲ ရွေးပါ။',
+  'Off': 'ပိတ်', 'Low': 'နည်း', 'High': 'များ', 'On': 'ဖွင့်',
+  'Ghost preview': 'အရိပ်ပြခြင်း',
+  'Show where a piece will land before you drop it.': 'အပိုင်းချမတိုင်ခင် ဘယ်နေရာကျမလဲ ပြပေးပါတယ်။',
+  'Animations': 'လှုပ်ရှားမှုများ',
+  'Celebrations, pops, and smooth moves.': 'အောင်ပွဲအခမ်းအနားများ၊ ပေါက်ကွဲမှုများနှင့် ချောမွေ့သော ရွေ့လျားမှုများ။',
+  'Vibration': 'တုန်ခါမှု',
+  'A small buzz when you place a piece or clear a line.': 'အပိုင်းချတဲ့အခါ ဒါမှမဟုတ် လိုင်းရှင်းတဲ့အခါ အနည်းငယ် တုန်ခါပါတယ်။',
+  'Nice move!': 'ကောင်းလိုက်တာ!',
+  'Keep going!': 'ဆက်သွားပါ!',
+  'Brilliant!': 'တော်လိုက်တာ!',
+  'On fire!': 'ရှယ်ကောင်းနေပြီ!',
+  'Super combo!': 'စူပါ ကွန်ဘို!',
+  'Amazing!': 'အံ့သြစရာကောင်းတယ်!',
+  'Daily challenge complete!': 'နေ့စဉ် စိန်ခေါ်မှု ပြီးသွားပြီ!',
   'Replay the guided tutorial.': 'လမ်းညွှန် သင်ခန်းစာကို ပြန်ကြည့်ပါ။', 'Replay tutorial': 'သင်ခန်းစာ ပြန်ကြည့်မယ်',
   'Open account': 'အကောင့်ကို ကြည့်မယ်',
   'Your data stays on this device': 'သင့်ဒေတာက ဒီစက်ပေါ်မှာပဲ ရှိပါတယ်',
@@ -1775,14 +1893,14 @@ function renderPatchNotes() {
   const el = $('#patchNotesList');
   if (!el) return;
   const vers = Object.keys(WHATS_NEW).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
-  el.innerHTML = '<div class="pn-timeline">' + vers.map((v, i) =>
-    '<div class="pn-item' + (i === 0 ? ' latest' : '') + '">' +
-    '<span class="pn-dot" aria-hidden="true"></span>' +
-    '<div class="pn-head"><span class="pn-ver">v' + esc(v) + '</span>' +
-    (i === 0 ? '<span class="pn-latest">' + esc(t('Latest')) + '</span>' : '') +
-    '<span class="pn-date">' + esc(PATCH_DATES[v] || '') + '</span></div>' +
-    '<ul class="pn-bullets">' +
-    (WHATS_NEW[v] || []).map(b => '<li>' + esc(b) + '</li>').join('') + '</ul></div>'
+  el.innerHTML = '<div class="path-wrap">' + vers.map((v, i) =>
+    '<div class="path-stop' + (i === 0 ? ' latest' : '') + '">' +
+    '<span class="path-node" aria-hidden="true">' + (i + 1) + '</span>' +
+    '<div class="path-card"><div class="path-head"><span class="path-ver">v' + esc(v) + '</span>' +
+    (i === 0 ? '<span class="path-latest">' + esc(t('Latest')) + '</span>' : '') +
+    '<span class="path-date">' + esc(PATCH_DATES[v] || '') + '</span></div>' +
+    '<ul class="path-bullets">' +
+    (WHATS_NEW[v] || []).map(b => '<li>' + esc(b) + '</li>').join('') + '</ul></div></div>'
   ).join('') + '</div>';
 }
 function maybeShowWhatsNew() {
@@ -1798,25 +1916,44 @@ function renderVersion() {
   if (s) s.textContent = v;
 }
 
-/* ---------------- Maintenance timer ---------------- */
+/* ---------------- Maintenance stopwatch ----------------
+   Shows "Under maintenance for HH:MM:SS" and counts up. The start time
+   is saved in localStorage the first time the maintenance screen is
+   seen, so the stopwatch keeps counting from the same start across
+   reloads. Every 5 minutes the page reloads to check whether
+   maintenance is over; the stopwatch continues from the stored time.
+   When the app is live again, clearMaintenanceSince removes the key. */
+const MAINT_SINCE_KEY = 'nes_blocks_maintenance_since';
+function maintenanceSince() {
+  try {
+    const raw = localStorage.getItem(MAINT_SINCE_KEY);
+    const v = raw ? Number(raw) : NaN;
+    if (isFinite(v) && v > 0 && v <= Date.now()) return v;
+  } catch (e) { /* storage unavailable */ }
+  return null;
+}
+function clearMaintenanceSince() {
+  try { localStorage.removeItem(MAINT_SINCE_KEY); } catch (e) { /* storage unavailable */ }
+}
 function startMaintenanceTimer() {
   const el = $('#maintenanceTimer');
   if (!el) return;
-  let left = 600, iv = null;
+  let since = maintenanceSince();
+  if (!since) {
+    since = Date.now();
+    try { localStorage.setItem(MAINT_SINCE_KEY, String(since)); } catch (e) { /* storage unavailable */ }
+  }
+  const fmt = total => {
+    const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
+    return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  };
   const tick = () => {
-    if (left <= 0) {
-      el.textContent = t('Almost done, checking...');
-      el.classList.add('checking');
-      clearInterval(iv);
-      setTimeout(() => location.reload(), 3000);
-      return;
-    }
-    const m = Math.floor(left / 60), s = left % 60;
-    el.textContent = t('Back in about') + ' ' + m + ':' + String(s).padStart(2, '0');
-    left--;
+    const secs = Math.max(0, Math.floor((Date.now() - since) / 1000));
+    el.textContent = t('Under maintenance for') + ' ' + fmt(secs);
   };
   tick();
-  iv = setInterval(tick, 1000);
+  setInterval(tick, 1000);
+  setTimeout(() => location.reload(), 5 * 60 * 1000);
 }
 /* ---------------- Lofi while you wait (maintenance screen) ---------------- */
 const LOFI_TRACKS = [
@@ -1872,7 +2009,7 @@ return {
   setBootProgress, hideBootLoader, finishBoot,
   showTermsGate, hideTermsGate, updateTermsGate, setTermsReading,
   openWhatsNew, closeWhatsNew, maybeShowWhatsNew, renderVersion,
-  startMaintenanceTimer, initLofi, APP_VERSION, TERMS_VERSION, MAINTENANCE, WHATS_NEW,
+  startMaintenanceTimer, clearMaintenanceSince, initLofi, APP_VERSION, TERMS_VERSION, MAINTENANCE, WHATS_NEW,
   ROUTES
 };
 })();
@@ -2446,7 +2583,10 @@ function randomPiece(level) {
   return { cells: shape.cells, color: 1 + Math.floor(Math.random() * 5) };
 }
 
-/* ---------------- Sounds: short WebAudio blips, mutable ---------------- */
+/* ---------------- Sounds: pleasant synthesized effects ----------------
+   A soft pop on place, a chime that rises with the line count on clear,
+   a fanfare on win, a low tone on game over. Volume follows the Gameplay
+   setting: Off silences everything, Low halves it, High is full. */
 const Sounds = (() => {
   let ctx = null;
   function ensure() {
@@ -2456,8 +2596,13 @@ const Sounds = (() => {
     if (ctx && ctx.state === 'suspended') ctx.resume();
     return ctx;
   }
-  function tone(freq, dur, type, vol, delay) {
-    if (!Core.settings.sound) return;
+  function masterVol() {
+    if (!Core.settings.sound) return 0;
+    return Core.settings.sfxVolume === 'low' ? 0.45 : 1;
+  }
+  function tone(freq, dur, type, vol, delay, slideTo) {
+    const mv = masterVol();
+    if (mv <= 0) return;
     const c = ensure();
     if (!c) return;
     try {
@@ -2465,22 +2610,35 @@ const Sounds = (() => {
       const o = c.createOscillator(), g = c.createGain();
       o.type = type || 'sine';
       o.frequency.setValueAtTime(freq, t0);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
       g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(vol || 0.15, t0 + 0.01);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.001, (vol || 0.15) * mv), t0 + 0.01);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
       o.connect(g).connect(c.destination);
       o.start(t0);
       o.stop(t0 + dur + 0.02);
     } catch (e) { /* audio not available */ }
   }
-  function place() { tone(420, 0.09, 'sine', 0.16); }
+  /* Soft pop: a quick pitch drop, like a block snapping in. */
+  function place() { tone(520, 0.08, 'triangle', 0.22, 0, 360); tone(880, 0.05, 'sine', 0.08, 0.01); }
+  /* Rising chime: more notes, and higher, the more lines clear at once. */
   function clear(lines) {
-    const notes = [523, 659, 784, 1047];
-    for (let i = 0; i < Math.min(lines + 1, 4); i++) tone(notes[i], 0.14, 'sine', 0.18, i * 0.05);
+    const base = 523 + Math.min(Math.max(lines - 1, 0), 3) * 60;
+    const steps = [0, 4, 7, 12, 16];
+    const n = Math.min(lines + 2, 5);
+    for (let i = 0; i < n; i++) tone(base * Math.pow(2, steps[i] / 12), 0.16, 'sine', 0.18, i * 0.05);
   }
-  function win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, 'sine', 0.18, i * 0.09)); }
-  function fail() { tone(180, 0.32, 'sawtooth', 0.07); tone(140, 0.32, 'sawtooth', 0.06, 0.08); }
-  return { place: place, clear: clear, win: win, fail: fail };
+  /* Short fanfare: an arpeggio up, then a bright chord. */
+  function win() {
+    [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.18, 'sine', 0.18, i * 0.09));
+    tone(1047, 0.4, 'sine', 0.14, 0.45);
+    tone(1319, 0.4, 'sine', 0.14, 0.45);
+  }
+  /* Low tone: three descending notes, quiet. */
+  function fail() { tone(180, 0.32, 'sawtooth', 0.07); tone(140, 0.32, 'sawtooth', 0.06, 0.08); tone(110, 0.4, 'sawtooth', 0.05, 0.16); }
+  /* Daily reward: a quick sparkling run, different from the win fanfare. */
+  function daily() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.12, 'triangle', 0.16, i * 0.06)); }
+  return { place: place, clear: clear, win: win, fail: fail, daily: daily, _test: { masterVol: masterVol } };
 })();
 
 /* ---------------- Progress: per-account levels, XP, streak, daily ---------------- */
@@ -2592,6 +2750,8 @@ const Game = (() => {
   let paused = false, over = false, won = false, busy = false, practice = false;
   let daily = false, practiceCleared = false;
   let selectedTray = -1;
+  let streak = 0;
+  let placements = 0;
   let drag = null;
   let gameSeq = 0;
   let modalEl = null;
@@ -2668,6 +2828,8 @@ const Game = (() => {
     set('#playBoardSize', n + 'x' + n + ' ' + t('board'));
     const pct = Math.min(100, Math.round((score / target) * 100));
     const fill = $('#targetFill'); if (fill) fill.style.width = pct + '%';
+    const targetBox = document.querySelector('.score-box:nth-child(2)');
+    if (targetBox) targetBox.classList.toggle('hot', pct >= 80 && score < target);
     set('#targetPct', pct + '%');
   }
   function dealTray() {
@@ -2685,6 +2847,7 @@ const Game = (() => {
     target = targetForLevel(lv);
     best = Progress.levelBest(lv);
     paused = false; over = false; won = false; busy = false; practice = false;
+    streak = 0; placements = 0;
     daily = !!opts.daily;
     closeModal();
     buildBoardDom();
@@ -2703,6 +2866,7 @@ const Game = (() => {
     target = 500;
     best = 0;
     paused = false; over = false; won = false; busy = false;
+    streak = 0; placements = 0;
     practice = true; practiceCleared = false; daily = false;
     closeModal();
     buildBoardDom();
@@ -2713,9 +2877,75 @@ const Game = (() => {
     updateHud();
     applyTheme();
   }
-  function confetti() {
+  function fxOn() {
+    if (Core.settings.animations === false) return false;
+    try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false; } catch (e) {}
+    return true;
+  }
+  function buzz(pattern) {
+    if (Core.settings.vibration === false) return;
+    try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) { /* no vibration */ }
+  }
+  /* Particle burst at the cleared cells: small squares fly out and fade. */
+  function burstFx(clears) {
+    if (!fxOn()) return;
+    const b = boardEl();
+    if (!b) return;
     const colors = ['#f97316', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'];
-    for (let i = 0; i < 42; i++) {
+    const cells = [];
+    clears.rows.forEach(r => { for (let c = 0; c < n; c++) cells.push({ r: r, c: c }); });
+    clears.cols.forEach(c => { for (let r = 0; r < n; r++) cells.push({ r: r, c: c }); });
+    cells.slice(0, 28).forEach((pos, i) => {
+      const el = b.querySelector('.cell[data-r="' + pos.r + '"][data-c="' + pos.c + '"]');
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const p = document.createElement('i');
+      p.className = 'fx-particle';
+      p.style.left = (rect.left + rect.width / 2) + 'px';
+      p.style.top = (rect.top + rect.height / 2) + 'px';
+      p.style.marginLeft = '-5px'; p.style.marginTop = '-5px';
+      p.style.background = colors[i % colors.length];
+      const ang = Math.random() * Math.PI * 2, dist = 34 + Math.random() * 54;
+      p.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+      p.style.setProperty('--dy', (Math.sin(ang) * dist - 24) + 'px');
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), 800);
+    });
+  }
+  /* Floating "+300" over the board when lines clear. */
+  function scorePop(text) {
+    if (!fxOn()) return;
+    const b = boardEl();
+    if (!b) return;
+    const rect = b.getBoundingClientRect();
+    const el = document.createElement('div');
+    el.className = 'fx-scorepop';
+    el.textContent = text;
+    el.style.left = (rect.left + rect.width / 2) + 'px';
+    el.style.top = (rect.top + rect.height * 0.32) + 'px';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 950);
+  }
+  /* A small encouragement that floats up over the board. */
+  function cheerPop(text) {
+    if (!fxOn()) return;
+    const b = boardEl();
+    if (!b) return;
+    const rect = b.getBoundingClientRect();
+    const el = document.createElement('div');
+    el.className = 'fx-cheer';
+    el.textContent = text;
+    el.style.left = (rect.left + rect.width / 2) + 'px';
+    el.style.top = (rect.top + rect.height * 0.62) + 'px';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1250);
+  }
+  const CHEERS = ['Nice move!', 'Keep going!', 'Brilliant!', 'On fire!'];
+  function randomCheer() { return CHEERS[Math.floor(Math.random() * CHEERS.length)]; }
+  function confetti(count) {
+    if (!fxOn()) return;
+    const colors = ['#f97316', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'];
+    for (let i = 0; i < (count || 42); i++) {
       const el = document.createElement('i');
       el.className = 'confetti-piece';
       el.style.left = (Math.random() * 100) + 'vw';
@@ -2729,7 +2959,16 @@ const Game = (() => {
   function showCombo(lines) {
     const badge = $('#comboBadge');
     if (!badge) return;
-    badge.textContent = t('Combo') + ' x' + lines + '!';
+    const s = streak;
+    let text = t('Combo') + ' x' + lines + '!';
+    if (s >= 4) text = t('Amazing!');
+    else if (s === 3) text = t('Super combo!');
+    else if (s === 2) text = t('Nice move!');
+    badge.textContent = text;
+    badge.classList.remove('lv2', 'lv3', 'lv4');
+    if (s >= 4) badge.classList.add('lv4');
+    else if (s === 3) badge.classList.add('lv3');
+    else if (s === 2) badge.classList.add('lv2');
     badge.classList.add('show');
     setTimeout(() => badge.classList.remove('show'), 900);
   }
@@ -2751,7 +2990,11 @@ const Game = (() => {
   async function winFlow() {
     won = true;
     Sounds.win();
-    confetti();
+    if (daily) Sounds.daily();
+    confetti(60);
+    setTimeout(() => confetti(40), 450);
+    buzz([50, 60, 50, 60, 90]);
+    streak = 0;
     const res = await Progress.recordGame(true, level, score);
     let xp = res.xpEarned;
     if (daily) {
@@ -2762,6 +3005,7 @@ const Game = (() => {
     const next = level + 1;
     const m = showModal(
       '<h2>' + esc(t('Level complete')) + '</h2>' +
+      '<p class="gm-cheer">' + esc(t(daily ? 'Daily challenge complete!' : randomCheer())) + '</p>' +
       '<p class="gm-score num">' + score + '</p>' +
       '<p class="gm-sub">' + esc(t('You reached the target. Level unlocked.')) + '</p>' +
       '<p class="gm-xp">' + esc(t('XP earned')) + ': +' + xp + (daily ? ' (' + esc(t('Daily bonus:')) + ' +' + DAILY_BONUS_XP + ')' : '') + '</p>' +
@@ -2776,6 +3020,8 @@ const Game = (() => {
   async function failFlow() {
     over = true;
     Sounds.fail();
+    buzz(90);
+    streak = 0;
     const res = await Progress.recordGame(false, level, score);
     const m = showModal(
       '<h2>' + esc(t('Game over')) + '</h2>' +
@@ -2833,22 +3079,30 @@ const Game = (() => {
     score += pieceCellCount(piece) * 10;
     tray[trayIndex] = null;
     selectedTray = -1;
+    placements++;
     Sounds.place();
+    buzz(12);
+    if (placements % 5 === 0) cheerPop(randomCheer());
     syncBoard(newCells);
     renderTray();
     updateHud();
     const clears = findClears(board);
     const lineCount = clears.rows.length + clears.cols.length;
+    streak = lineCount > 0 ? streak + 1 : 0;
     if (lineCount > 0) {
       const cells = boardEl().querySelectorAll('.cell');
       cells.forEach(el => {
         const rr = Number(el.getAttribute('data-r')), cc = Number(el.getAttribute('data-c'));
         if (clears.rows.indexOf(rr) >= 0 || clears.cols.indexOf(cc) >= 0) el.classList.add('clearing');
       });
-      score += lineCount * 100 + (lineCount - 1) * 50;
+      const clearPts = lineCount * 100 + (lineCount - 1) * 50;
+      score += clearPts;
       updateHud();
+      burstFx(clears);
+      scorePop('+' + clearPts);
+      buzz([20, 30, 20]);
       Sounds.clear(lineCount);
-      if (lineCount > 1) showCombo(lineCount);
+      if (lineCount > 1 || streak >= 2) showCombo(lineCount);
       setTimeout(() => {
         if (seq !== gameSeq) return;
         clearLines(board, clears.rows, clears.cols);
@@ -2876,6 +3130,7 @@ const Game = (() => {
     const b = boardEl();
     if (!b) return;
     clearPreview();
+    if (Core.settings.ghostPreview === false) return;
     if (!piece) return;
     const { w, h } = pieceSize(piece);
     for (let y = 0; y < h; y++) {
@@ -3025,6 +3280,8 @@ const Game = (() => {
     init: init, onShow: onShow, startLevel: startLevel, startPractice: startPractice,
     placePiece: placePiece, applyTheme: applyTheme, state: state, positionToolbar: positionToolbar,
     _test: {
+      Sounds: Sounds, burstFx: burstFx, scorePop: scorePop, cheerPop: cheerPop, fxOn: fxOn, buzz: buzz,
+      streak: () => streak, placements: () => placements,
       boardSizeForLevel: boardSizeForLevel, targetForLevel: targetForLevel,
       canPlace: canPlace, findClears: findClears, clearLines: clearLines, emptyBoard: emptyBoard,
       placeOn: placeOn, anyFits: anyFits, randomPiece: randomPiece,
@@ -3302,6 +3559,18 @@ const Settings = (() => {
     if (soundBtn) soundBtn.textContent = t(Core.settings.sound ? 'Sound on' : 'Sound off');
     const seg = $('#toolbarSeg');
     if (seg) seg.querySelectorAll('[data-tb]').forEach(b => b.classList.toggle('on', b.getAttribute('data-tb') === (Core.settings.toolbarPos || 'below')));
+    const volSeg = $('#sfxVolSeg');
+    if (volSeg) {
+      const cur = Core.settings.sound ? (Core.settings.sfxVolume || 'high') : 'off';
+      volSeg.querySelectorAll('[data-vol]').forEach(b => b.classList.toggle('on', b.getAttribute('data-vol') === cur));
+    }
+    const gt = $('#ghostToggleBtn'); if (gt) gt.textContent = t(Core.settings.ghostPreview === false ? 'Off' : 'On');
+    const at = $('#animToggleBtn'); if (at) at.textContent = t(Core.settings.animations === false ? 'Off' : 'On');
+    const vt = $('#vibToggleBtn'); if (vt) vt.textContent = t(Core.settings.vibration === false ? 'Off' : 'On');
+  }
+  /* Animations off: kill switch on <html> so every animation stops at once. */
+  function applyFx() {
+    document.documentElement.classList.toggle('fx-off', Core.settings.animations === false);
   }
   function init() {
     const seg = document.getElementById('toolbarSeg');
@@ -3321,6 +3590,32 @@ const Settings = (() => {
       if (sb) sb.classList.toggle('on', Core.settings.sound);
       render();
     });
+    const volSeg = document.getElementById('sfxVolSeg');
+    if (volSeg) volSeg.addEventListener('click', e => {
+      const b = e.target.closest('[data-vol]');
+      if (!b) return;
+      const v = b.getAttribute('data-vol');
+      Core.settings.sfxVolume = v;
+      Core.settings.sound = v !== 'off';
+      Core.saveSettingsNow();
+      const sb = $('#soundBtn');
+      if (sb) sb.classList.toggle('on', Core.settings.sound);
+      render();
+    });
+    const bindToggle = (id, key) => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.addEventListener('click', () => {
+        Core.settings[key] = Core.settings[key] === false ? true : false;
+        Core.saveSettingsNow();
+        if (key === 'animations') applyFx();
+        render();
+      });
+    };
+    bindToggle('ghostToggleBtn', 'ghostPreview');
+    bindToggle('animToggleBtn', 'animations');
+    bindToggle('vibToggleBtn', 'vibration');
+    applyFx();
     const replayBtn = document.getElementById('replayTutorialBtn');
     if (replayBtn) replayBtn.addEventListener('click', () => { Tutorial.start(); });
     document.getElementById('clearDataBtn').addEventListener('click', async () => {
@@ -3434,6 +3729,8 @@ const App = (() => {
       Core.initLofi();
       return;
     }
+    /* Live again: the maintenance stopwatch is done, forget its start time. */
+    Core.clearMaintenanceSince();
     setBootProgress(55);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => setBootProgress(75)).catch(() => {});
     ['coffeeList', 'wnBody', 'levelGroups', 'gameBoard', 'pieceTray', 'themeBody', 'accountBody', 'dailyCard', 'rankCard', 'homeThemeCard'].forEach(id => {
