@@ -8,7 +8,7 @@
 /* Apply the saved theme and language before first paint so there is no flash. */
 try { var __nfst = JSON.parse(localStorage.getItem('nes_blocks_settings') || '{}'); if (__nfst.theme === 'dark') document.documentElement.classList.add('dark'); if (__nfst.lang === 'my') document.documentElement.lang = 'my'; } catch (e) {}
 </script>
-<meta name="description" content="NES:Blocks: a Block Blast style puzzle game. Drag pieces onto the board, clear full rows and columns, beat 500 levels. All on your device.">
+<meta name="description" content="NES:Blocks: a Block Blast style puzzle game. Drag pieces onto the board, clear full rows and columns, beat endless levels. All on your device.">
 <link rel="icon" type="image/png" href="logo-orange-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -432,6 +432,10 @@ html.dark .level-btn.done .lv-num { color: var(--orange); }
 .level-btn.current { border-color: var(--orange); box-shadow: 0 0 0 2px var(--orange-ring); }
 .level-btn.locked { opacity: 0.45; }
 .level-btn.locked .lv-num { color: var(--muted); }
+.level-pager { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+.level-pager .page-label { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.level-jump { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+.level-jump input { width: 88px; }
 
 /* ---------- Board theme picker ---------- */
 .theme-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 12px; }
@@ -887,7 +891,7 @@ setTimeout(function () { var el = document.getElementById('bootLoader'); if (el)
     <div class="kpi-grid">
       <div class="card kpi">
         <p class="kpi-label" data-i18n="Levels completed">Levels completed</p>
-        <p class="kpi-value num" id="kpiLevels">0 / 500</p>
+        <p class="kpi-value num" id="kpiLevels">0</p>
         <p class="kpi-sub" id="kpiLevelsSub"></p>
       </div>
       <div class="card kpi">
@@ -920,8 +924,9 @@ setTimeout(function () { var el = document.getElementById('bootLoader'); if (el)
   <section class="view" id="view-levels">
     <div class="view-head">
       <h1 data-i18n="Levels">Levels</h1>
-      <p data-i18n="500 levels. Reach the target score to unlock the next one. The board grows by one square every 20 levels, up to 12x12.">500 levels. Reach the target score to unlock the next one. The board grows by one square every 20 levels, up to 12x12.</p>
+      <p data-i18n="Endless levels. Reach the target score to unlock the next one. From level 21 the board grows every 15 levels, up to 12x12.">Endless levels. Reach the target score to unlock the next one. From level 21 the board grows every 15 levels, up to 12x12.</p>
     </div>
+    <div class="level-pager" id="levelPager"></div>
     <div id="levelGroups"></div>
   </section>
 
@@ -1040,7 +1045,7 @@ setTimeout(function () { var el = document.getElementById('bootLoader'); if (el)
       <h2>1. Acceptance of these terms</h2>
       <p>By using NES:Blocks, you agree to these Terms and Conditions. If you do not agree, do not use the app. These terms apply to the NES:Blocks web app and to every feature inside it.</p>
       <h2>2. What NES:Blocks is</h2>
-      <p>NES:Blocks is a Block Blast style puzzle game. You drag pieces onto the board, fill full rows or columns to clear them, and reach the target score to beat each of 500 levels. You can create a device-local account to keep your progress, or play as a guest. The app runs fully in your web browser. There is no server that stores your data.</p>
+      <p>NES:Blocks is a Block Blast style puzzle game. You drag pieces onto the board, fill full rows or columns to clear them, and reach the target score to beat each level, with no end in sight. You can create a device-local account to keep your progress, or play as a guest. The app runs fully in your web browser. There is no server that stores your data.</p>
       <h2>3. Your account</h2>
       <p>Your account lives only on this device. Your name, phone or email, and a scrambled form of your password are stored in your browser. The password itself is never stored. If you clear your browser data or switch devices, your account and progress are gone. Your account is a convenience for this device, not bank-grade security, so do not reuse a password you use elsewhere.</p>
       <h2>4. Your responsibilities</h2>
@@ -1277,7 +1282,7 @@ setTimeout(function () { var el = document.getElementById('bootLoader'); if (el)
    - Sounds: short WebAudio blips, mutable.
    - Progress: per-account levels, XP, streak, daily challenge.
    - Game: board, drag and drop, scoring, win and fail flows.
-   - Levels: 500-level select with locked, unlocked, completed states.
+   - Levels: endless level select with paging, locked, unlocked, completed states.
    - Themes: board themes. XP unlocks plus free themes.
    - Tutorial: guided first stage, skippable, replayable.
    - Home: hero, stats, daily challenge, rank, theme.
@@ -1288,11 +1293,18 @@ setTimeout(function () { var el = document.getElementById('bootLoader'); if (el)
 const Core = (() => {
 /* Version rule: bump the version on every deployment. Patch number for fixes, minor number for new features. */
 /* Rule for future updates: add a new WHATS_NEW entry and bump APP_VERSION, the dialog appears by itself after the update. */
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const TERMS_VERSION = '1.0';
 /* Maintenance mode: set MAINTENANCE = true and deploy to show maintenance during an update, then deploy the new version with MAINTENANCE = false to go live. */
-const MAINTENANCE = false;
+const MAINTENANCE = true;
 const WHATS_NEW = {
+  '1.1.0': [
+    'Endless levels: the 500 cap is gone, play as far as you can go.',
+    'Harder from level 21: higher targets, the board grows every 15 levels, and trickier pieces.',
+    'Levels 1 to 20 are unchanged, same targets and the same 8x8 board.',
+    'Level select now pages through levels, with a jump-to-level box.',
+    'Grandmaster keeps growing: earn Grandmaster levels past 2500 XP.'
+  ],
   '1.0.0': [
     'NES:Blocks is here: a Block Blast style puzzle game with 500 levels.',
     'Drag pieces onto the board, clear full rows and columns, and reach the target score to win each level.',
@@ -1303,6 +1315,7 @@ const WHATS_NEW = {
 };
 /* Patch Notes dates, one per version in WHATS_NEW. Newest version is listed first in the Patch Notes view. */
 const PATCH_DATES = {
+  '1.1.0': '10 Dec 2026',
   '1.0.0': '10 Dec 2026'
 };
 
@@ -1398,7 +1411,7 @@ const I18N_EN = {
   'Target score': 'Target score', 'All levels': 'All levels',
   'Levels completed': 'Levels completed', 'Best score': 'Best score', 'Total XP': 'Total XP',
   'Board theme': 'Board theme', 'Change theme': 'Change theme', 'Change': 'Change',
-  '500 levels. Reach the target score to unlock the next one. The board grows by one square every 20 levels, up to 12x12.': '500 levels. Reach the target score to unlock the next one. The board grows by one square every 20 levels, up to 12x12.',
+  'Endless levels. Reach the target score to unlock the next one. From level 21 the board grows every 15 levels, up to 12x12.': 'Endless levels. Reach the target score to unlock the next one. From level 21 the board grows every 15 levels, up to 12x12.',
   'Score': 'Score', 'Target': 'Target', 'Best': 'Best',
   'Target progress': 'Target progress',
   'Drag a piece onto the board, or tap a piece then tap the board. Fill a full row or column to clear it.': 'Drag a piece onto the board, or tap a piece then tap the board. Fill a full row or column to clear it.',
@@ -1412,6 +1425,8 @@ const I18N_EN = {
   'Sunset': 'Sunset', 'Christmas': 'Christmas', 'Mint': 'Mint', 'Peach': 'Peach',
   'Sky': 'Sky', 'Rose': 'Rose',
   'Level': 'Level', 'Levels done': 'Levels done', 'Games played': 'Games played',
+  'Endless levels': 'Endless levels', 'Previous': 'Previous', 'Go to level': 'Go to level',
+  'That level is still locked.': 'That level is still locked.',
   'Levels won': 'Levels won', 'Current streak': 'Current streak', 'days': 'days',
   'day': 'day', 'Best level score': 'Best level score',
   'Level complete': 'Level complete', 'Game over': 'Game over', 'Paused': 'Paused',
@@ -1520,7 +1535,7 @@ const I18N_MY = {
   'Target score': 'ပစ်မှတ်ရမှတ်', 'All levels': 'အဆင့်အားလုံး',
   'Levels completed': 'ပြီးပြီတဲ့ အဆင့်များ', 'Best score': 'အကောင်းဆုံး ရမှတ်', 'Total XP': 'စုစုပေါင်း XP',
   'Board theme': 'ဘုတ် အပြင်အဆင်', 'Change theme': 'အပြင်အဆင် ပြောင်းမယ်', 'Change': 'ပြောင်းမယ်',
-  '500 levels. Reach the target score to unlock the next one. The board grows by one square every 20 levels, up to 12x12.': 'အဆင့် ၅၀၀။ ပစ်မှတ်ရမှတ် ရောက်ရင် နောက်အဆင့် ပွင့်ပါတယ်။ အဆင့် ၂၀ တိုင်းမှာ ဘုတ်က တစ်ကွက် ကြီးလာပြီး 12x12 အထိ ရောက်ပါတယ်။',
+  'Endless levels. Reach the target score to unlock the next one. From level 21 the board grows every 15 levels, up to 12x12.': 'အဆုံးမရှိ အဆင့်များ။ ပစ်မှတ်ရမှတ် ရောက်ရင် နောက်အဆင့် ပွင့်ပါတယ်။ အဆင့် ၂၁ က စပြီး အဆင့် ၁၅ တိုင်းမှာ ဘုတ်က တစ်ကွက် ကြီးလာပြီး 12x12 အထိ ရောက်ပါတယ်။',
   'Score': 'ရမှတ်', 'Target': 'ပစ်မှတ်', 'Best': 'အကောင်းဆုံး',
   'Target progress': 'ပစ်မှတ် တိုးတက်မှု',
   'Drag a piece onto the board, or tap a piece then tap the board. Fill a full row or column to clear it.': 'အပိုင်းတစ်ခုကို ဘုတ်ပေါ် ဆွဲချပါ၊ ဒါမှမဟုတ် အပိုင်းကို နှိပ်ပြီး ဘုတ်ကို နှိပ်ပါ။ အတန်းဒါမှမဟုတ် ကော်လံ အပြည့်ဖြည့်ရင် ရှင်းသွားပါတယ်။',
@@ -1534,6 +1549,8 @@ const I18N_MY = {
   'Sunset': 'နေဝင်ချိန်', 'Christmas': 'ခရစ္စမတ်', 'Mint': 'ပူစီနံ', 'Peach': 'မက်မွန်',
   'Sky': 'ကောင်းကင်', 'Rose': 'နှင်းဆီ',
   'Level': 'အဆင့်', 'Levels done': 'ပြီးပြီတဲ့ အဆင့်များ', 'Games played': 'ကစားခဲ့တဲ့ ပွဲများ',
+  'Endless levels': 'အဆုံးမရှိ အဆင့်များ', 'Previous': 'အရင်စာမျက်နှာ', 'Go to level': 'အဆင့်သို့ သွားမည်',
+  'That level is still locked.': 'အဲဒီအဆင့် မပွင့်သေးပါ။',
   'Levels won': 'နိုင်ခဲ့တဲ့ အဆင့်များ', 'Current streak': 'လက်ရှိ ဆက်တိုက် ကစားမှု', 'days': 'ရက်',
   'day': 'ရက်', 'Best level score': 'အဆင့်ရဲ့ အကောင်းဆုံး ရမှတ်',
   'Level complete': 'အဆင့် ပြီးသွားပါပြီ', 'Game over': 'ဂိမ်း ပြီးသွားပါပြီ', 'Paused': 'ခဏရပ်ထားပါတယ်',
@@ -2165,7 +2182,7 @@ const Account = (() => {
       '<div class="player-card-stats">' +
       '<div class="player-stat"><p class="ps-label">' + Core.esc(t('Games played')) + '</p><p class="ps-value num">' + st.games + '</p></div>' +
       '<div class="player-stat"><p class="ps-label">' + Core.esc(t('Levels won')) + '</p><p class="ps-value num">' + st.wins + '</p></div>' +
-      '<div class="player-stat"><p class="ps-label">' + Core.esc(t('Levels completed')) + '</p><p class="ps-value num">' + st.levelsDone + ' / 500</p></div>' +
+      '<div class="player-stat"><p class="ps-label">' + Core.esc(t('Levels completed')) + '</p><p class="ps-value num">' + st.levelsDone + '</p></div>' +
       '<div class="player-stat"><p class="ps-label">' + Core.esc(t('Total XP')) + '</p><p class="ps-value num">' + st.xp + '</p></div>' +
       '<div class="player-stat"><p class="ps-label">' + Core.esc(t('Current streak')) + '</p><p class="ps-value num">' + st.streak + ' ' + Core.esc(t(st.streak === 1 ? 'day' : 'days')) + '</p></div>' +
       '<div class="player-stat"><p class="ps-label">' + Core.esc(t('Best score')) + '</p><p class="ps-value num">' + st.best + '</p></div>' +
@@ -2250,12 +2267,21 @@ const Account = (() => {
 /* ---------------- Game data: pieces, themes, ranks, level math ----------------
    One source of truth for every game rule. The engine below reads only
    this data, so a rule never lives in two places. */
-const TOTAL_LEVELS = 500;
+/* Levels are endless: there is no cap. Levels 1 to 20 are exactly as in
+   v1.0.0, so new players are not punished. From level 21 the game gets
+   harder: targets rise faster and the board grows every 15 levels.
+   The target rise tapers after level 200 (+15 per level) so very high
+   levels stay winnable: a good run reaches about 60 to 70 points per
+   placement, and the taper keeps the target inside what a long run can
+   reach. Verified by simulation (qa-v110/sim.js). */
 function boardSizeForLevel(level) {
-  return 8 + Math.min(4, Math.floor((level - 1) / 20));
+  if (level <= 20) return 8;
+  return 8 + Math.min(4, 1 + Math.floor((level - 21) / 15));
 }
 function targetForLevel(level) {
-  return 500 + (level - 1) * 25;
+  if (level <= 20) return 500 + (level - 1) * 25;
+  if (level <= 200) return 975 + (level - 20) * 40;
+  return 8175 + (level - 200) * 15;
 }
 const WIN_XP = 30, FAIL_XP = 10, DAILY_BONUS_XP = 20;
 const RANKS = [
@@ -2268,7 +2294,14 @@ function rankForXp(xp) {
   for (let i = 0; i < RANKS.length; i++) {
     if (xp >= RANKS[i].xp) { cur = RANKS[i]; next = RANKS[i + 1] || null; }
   }
-  return { rank: cur, next: next, progress: next ? (xp - cur.xp) / (next.xp - cur.xp) : 1 };
+  if (cur.key === 'Grandmaster') {
+    /* Grandmaster is the top rank, but it keeps growing: one Grandmaster
+       level per 2500 XP past 2500, so the rank bar never stops moving. */
+    const gmLevel = 1 + Math.floor((xp - 2500) / 2500);
+    const base = 2500 + (gmLevel - 1) * 2500;
+    return { rank: cur, next: { key: 'Grandmaster', xp: base + 2500, gmLevel: gmLevel + 1 }, progress: (xp - base) / 2500, gmLevel: gmLevel, base: base };
+  }
+  return { rank: cur, next: next, progress: next ? (xp - cur.xp) / (next.xp - cur.xp) : 1, gmLevel: 0, base: cur.xp };
 }
 const THEMES = [
   { key: 'classic', name: 'Classic', cost: 0 },
@@ -2358,8 +2391,32 @@ function anyFits(board, pieces) {
   }
   return false;
 }
-function randomPiece() {
-  const shape = PIECES[Math.floor(Math.random() * PIECES.length)];
+/* Piece difficulty: levels 1 to 20 draw every shape equally, exactly as in
+   v1.0.0. From level 21 the awkward shapes (L, T, S, corners, PIECES 13
+   to 30) weigh more, the single cell fades out by level 100, and the long
+   5-lines get rarer from level 50. */
+function pieceWeight(idx, level) {
+  if (level <= 20) return 1;
+  const over = level - 20;
+  if (idx === 0) return Math.max(0, 1 - over / 80);
+  if (idx === 7 || idx === 8) return level >= 50 ? 0.5 : 1;
+  if (idx >= 13) return 1 + Math.min(2, over / 40);
+  return 1;
+}
+function randomPiece(level) {
+  const lv = typeof level === 'number' ? level : 1;
+  if (lv <= 20) {
+    const shape = PIECES[Math.floor(Math.random() * PIECES.length)];
+    return { cells: shape.cells, color: 1 + Math.floor(Math.random() * 5) };
+  }
+  let total = 0;
+  for (let i = 0; i < PIECES.length; i++) total += pieceWeight(i, lv);
+  let r = Math.random() * total;
+  let shape = PIECES[0];
+  for (let i = 0; i < PIECES.length; i++) {
+    r -= pieceWeight(i, lv);
+    if (r <= 0) { shape = PIECES[i]; break; }
+  }
   return { cells: shape.cells, color: 1 + Math.floor(Math.random() * 5) };
 }
 
@@ -2463,7 +2520,7 @@ const Progress = (() => {
     if (won) {
       rec.wins = (rec.wins || 0) + 1;
       rec.levels[level].completed = true;
-      if (level === rec.currentLevel) rec.currentLevel = Math.min(TOTAL_LEVELS, level + 1);
+      if (level === rec.currentLevel) rec.currentLevel = level + 1;
     }
     rec.xp = (rec.xp || 0) + xpEarned;
     await save();
@@ -2473,7 +2530,8 @@ const Progress = (() => {
     const d = new Date();
     const start = new Date(d.getFullYear(), 0, 0);
     const day = Math.floor((d - start) / 86400000);
-    return (day % TOTAL_LEVELS) + 1;
+    /* Daily level cycles through the first 500 levels, one per day. */
+    return (day % 500) + 1;
   }
   function dailyDoneToday() {
     return !!(rec && rec.dailyDate === Core.todayISO() && rec.dailyDone);
@@ -2587,7 +2645,7 @@ const Game = (() => {
     set('#targetPct', pct + '%');
   }
   function dealTray() {
-    tray = [randomPiece(), randomPiece(), randomPiece()];
+    tray = [randomPiece(level), randomPiece(level), randomPiece(level)];
     selectedTray = -1;
     renderTray();
   }
@@ -2675,14 +2733,14 @@ const Game = (() => {
       await Progress.addXp(DAILY_BONUS_XP);
       await Progress.markDailyDone();
     }
-    const next = Math.min(TOTAL_LEVELS, level + 1);
+    const next = level + 1;
     const m = showModal(
       '<h2>' + esc(t('Level complete')) + '</h2>' +
       '<p class="gm-score num">' + score + '</p>' +
       '<p class="gm-sub">' + esc(t('You reached the target. Level unlocked.')) + '</p>' +
       '<p class="gm-xp">' + esc(t('XP earned')) + ': +' + xp + (daily ? ' (' + esc(t('Daily bonus:')) + ' +' + DAILY_BONUS_XP + ')' : '') + '</p>' +
       '<div class="toolbar-row">' +
-      (level < TOTAL_LEVELS ? '<button class="btn" type="button" id="gmNext">' + esc(t('Next level')) + '</button>' : '') +
+      '<button class="btn" type="button" id="gmNext">' + esc(t('Next level')) + '</button>' +
       '<a class="btn ghost" href="#levels">' + esc(t('Levels')) + '</a>' +
       '</div>'
     );
@@ -2800,7 +2858,7 @@ const Game = (() => {
         const rr = r + y, cc = c + x;
         if (rr < 0 || cc < 0 || rr >= n || cc >= n) continue;
         const el = b.querySelector('.cell[data-r="' + rr + '"][data-c="' + cc + '"]');
-        if (el) el.classList.add('ghost', ok ? '' : 'bad');
+        if (el) { el.classList.add('ghost'); if (!ok) el.classList.add('bad'); }
       }
     }
   }
@@ -2928,36 +2986,60 @@ const Game = (() => {
       boardSizeForLevel: boardSizeForLevel, targetForLevel: targetForLevel,
       canPlace: canPlace, findClears: findClears, clearLines: clearLines, emptyBoard: emptyBoard,
       placeOn: placeOn, anyFits: anyFits, randomPiece: randomPiece,
-      startLevel: startLevel, startPractice: startPractice, placePiece: placePiece, state: state
+      startLevel: startLevel, startPractice: startPractice, placePiece: placePiece, state: state,
+      showPreview: showPreview, clearPreview: clearPreview
     }
   };
 })();
 
-/* ---------------- Levels: 500-level select ---------------- */
+/* ---------------- Levels: endless level select with paging ---------------- */
 const Levels = (() => {
   const { $, esc, t } = Core;
-  function render() {
+  const PAGE_SIZE = 20;
+  function pageOf(level) { return Math.floor((level - 1) / PAGE_SIZE); }
+  function maxPage() {
+    const cur = Progress.get() ? Progress.get().currentLevel : 1;
+    return pageOf(cur);
+  }
+  function render(page) {
     const wrap = $('#levelGroups');
     if (!wrap) return;
+    const last = maxPage();
+    if (typeof page !== 'number' || page < 0) page = last;
+    if (page > last) page = last;
     const cur = Progress.get() ? Progress.get().currentLevel : 1;
-    let html = '';
-    for (let g = 0; g < 25; g++) {
-      const start = g * 20 + 1, end = Math.min(TOTAL_LEVELS, start + 19);
-      const size = boardSizeForLevel(start);
-      html += '<div class="level-group"><h3><b>' + esc(t('Level')) + ' ' + start + '–' + end + '</b> &middot; ' + size + 'x' + size + '</h3><div class="level-grid">';
-      for (let lv = start; lv <= end; lv++) {
-        const done = Progress.isCompleted(lv), unlocked = Progress.isUnlocked(lv);
-        const best = Progress.levelBest(lv);
-        html += '<button type="button" class="level-btn' + (done ? ' done' : '') + (cur === lv ? ' current' : '') + (unlocked ? '' : ' locked') + '" data-level="' + lv + '"' + (unlocked ? '' : ' disabled') + '>' +
-          '<span class="lv-num">' + lv + '</span>' +
-          (done ? '<span class="lv-best">' + best + '</span>'
-            : unlocked ? '<span class="lv-best">' + esc(t('Target')) + ' ' + targetForLevel(lv) + '</span>'
-            : '<span class="lv-best">' + esc(t('Locked')) + '</span>') +
-          '</button>';
-      }
-      html += '</div></div>';
+    const start = page * PAGE_SIZE + 1, end = start + PAGE_SIZE - 1;
+    const size = boardSizeForLevel(start);
+    let html = '<div class="level-group"><h3><b>' + esc(t('Level')) + ' ' + start + '–' + end + '</b> &middot; ' + size + 'x' + size + '</h3><div class="level-grid">';
+    for (let lv = start; lv <= end; lv++) {
+      const done = Progress.isCompleted(lv), unlocked = Progress.isUnlocked(lv);
+      const best = Progress.levelBest(lv);
+      html += '<button type="button" class="level-btn' + (done ? ' done' : '') + (cur === lv ? ' current' : '') + (unlocked ? '' : ' locked') + '" data-level="' + lv + '"' + (unlocked ? '' : ' disabled') + '>' +
+        '<span class="lv-num">' + lv + '</span>' +
+        (done ? '<span class="lv-best">' + best + '</span>'
+          : unlocked ? '<span class="lv-best">' + esc(t('Target')) + ' ' + targetForLevel(lv) + '</span>'
+          : '<span class="lv-best">' + esc(t('Locked')) + '</span>') +
+        '</button>';
     }
+    html += '</div></div>';
     wrap.innerHTML = html;
+    const pager = $('#levelPager');
+    if (pager) {
+      pager.innerHTML =
+        '<button class="btn ghost small" type="button" data-page="' + (page - 1) + '"' + (page <= 0 ? ' disabled' : '') + '>' + esc(t('Previous')) + '</button>' +
+        '<span class="page-label">' + esc(t('Page')) + ' ' + (page + 1) + ' / ' + (last + 1) + '</span>' +
+        '<button class="btn ghost small" type="button" data-page="' + (page + 1) + '"' + (page >= last ? ' disabled' : '') + '>' + esc(t('Next')) + '</button>' +
+        '<span class="level-jump"><input class="input" id="levelJumpInput" type="number" min="1" inputmode="numeric" placeholder="' + esc(t('Level')) + '" aria-label="' + esc(t('Go to level')) + '">' +
+        '<button class="btn small" type="button" id="levelJumpBtn">' + esc(t('Go to level')) + '</button></span>';
+    }
+  }
+  function jump() {
+    const input = $('#levelJumpInput');
+    const lv = input ? Math.floor(Number(input.value)) : NaN;
+    const cur = Progress.get() ? Progress.get().currentLevel : 1;
+    if (!lv || lv < 1) { render(maxPage()); return; }
+    if (lv > cur) { Core.toast(t('That level is still locked.')); render(maxPage()); return; }
+    render(pageOf(lv));
   }
   function init() {
     const wrap = $('#levelGroups');
@@ -2968,6 +3050,17 @@ const Levels = (() => {
       Game.startLevel(Number(b.getAttribute('data-level')));
       location.hash = '#play';
     });
+    const pager = $('#levelPager');
+    if (pager) {
+      pager.addEventListener('click', e => {
+        const b = e.target.closest('[data-page]');
+        if (b && !b.disabled) { render(Number(b.getAttribute('data-page'))); return; }
+        if (e.target.closest('#levelJumpBtn')) jump();
+      });
+      pager.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && e.target && e.target.id === 'levelJumpInput') jump();
+      });
+    }
   }
   return { render: render, init: init };
 })();
@@ -3106,7 +3199,8 @@ const Home = (() => {
     const size = boardSizeForLevel(p.currentLevel);
     set('#heroBoardSize', size + 'x' + size);
     set('#heroTarget', targetForLevel(p.currentLevel));
-    set('#kpiLevels', Progress.levelsDone() + ' / 500');
+    set('#kpiLevels', Progress.levelsDone());
+    set('#kpiLevelsSub', t('Endless levels'));
     set('#kpiBest', Progress.bestScore());
     set('#kpiXp', Progress.xp());
     const rank = rankForXp(Progress.xp());
@@ -3136,10 +3230,10 @@ const Home = (() => {
     if (rankCard) {
       const next = rank.next;
       rankCard.innerHTML = '<div class="rank-top"><span class="rank-ico">' + Icons.trophy(26) + '</span><div>' +
-        '<p class="rank-name">' + esc(t(rank.rank.key)) + '</p>' +
+        '<p class="rank-name">' + esc(t(rank.rank.key)) + (rank.gmLevel > 1 ? ' · Lv. ' + rank.gmLevel : '') + '</p>' +
         '<p class="rank-sub">' + esc(t('Your rank')) + ' &middot; ' + Progress.xp() + ' ' + esc(t('XP')) + '</p></div>' +
         '<span class="spacer"></span><span class="streak-flame">' + Icons.flame(18) + ' ' + (p.streakCount || 0) + ' ' + esc(t((p.streakCount || 0) === 1 ? 'day' : 'days')) + '</span></div>' +
-        '<div class="target-bar" style="margin: 14px 0 0;"><div class="tb-top"><span>' + esc(next ? t('Next rank') + ': ' + t(next.key) : t('Max rank')) + '</span><span>' + (next ? (Progress.xp() - rank.rank.xp) + ' / ' + (next.xp - rank.rank.xp) + ' ' + esc(t('XP')) : '') + '</span></div>' +
+        '<div class="target-bar" style="margin: 14px 0 0;"><div class="tb-top"><span>' + esc(next ? t('Next rank') + ': ' + t(next.key) + (next.gmLevel ? ' · Lv. ' + next.gmLevel : '') : t('Max rank')) + '</span><span>' + (next ? (Progress.xp() - rank.base) + ' / ' + (next.xp - rank.base) + ' ' + esc(t('XP')) : '') + '</span></div>' +
         '<div class="track"><i style="width: ' + Math.round(rank.progress * 100) + '%;"></i></div></div>';
     }
     const themeCard = $('#homeThemeCard');
