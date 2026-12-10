@@ -779,6 +779,47 @@ html.fx-off .confetti-piece, html.fx-off .fx-particle, html.fx-off .fx-scorepop,
 .avatar-pick.on { border-color: var(--orange); background: var(--orange-soft); }
 .avatar-pick .av-name { position: absolute; width: 1px; height: 1px; overflow: hidden; }
 
+/* ---------- Profile photo ---------- */
+.photo-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.account-avatar img, .player-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.photo-box { display: flex; gap: 14px; align-items: flex-start; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 16px; }
+.photo-preview { width: 72px; height: 72px; border-radius: 50%; overflow: hidden; background: var(--orange-soft); display: grid; place-items: center; flex-shrink: 0; }
+.photo-preview svg { width: 62px; height: 62px; }
+.photo-main { flex: 1; min-width: 0; }
+.photo-main .toolbar-row { margin-top: 10px; }
+.photo-using { font-weight: 700; color: var(--orange-deep); margin-top: 6px; }
+.photo-input { display: none; }
+
+/* ---------- Achievements and medals ---------- */
+.ach-summary { padding: 20px; max-width: 680px; margin-bottom: 16px; }
+.ach-summary-top { display: flex; align-items: center; gap: 14px; }
+.ach-summary-medal { flex-shrink: 0; }
+.ach-summary-medal svg { width: 64px; height: 64px; }
+.ach-summary-count { font-family: var(--font-head); font-weight: 700; font-size: 22px; }
+.ach-summary-bar { margin-top: 14px; }
+.ach-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 680px; }
+@media (max-width: 560px) { .ach-grid { grid-template-columns: 1fr; } }
+.ach-card { position: relative; display: flex; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 14px; overflow: hidden; }
+.ach-card.unlocked { border-color: var(--amber); background: linear-gradient(135deg, var(--surface), var(--orange-soft)); }
+.ach-card.locked { opacity: 0.75; }
+.ach-card.locked .ach-medal { filter: grayscale(0.6); }
+.ach-medal { flex-shrink: 0; }
+.ach-medal svg { width: 56px; height: 56px; }
+.ach-main { flex: 1; min-width: 0; }
+.ach-top { display: flex; gap: 8px; align-items: flex-start; }
+.ach-ico { color: var(--orange); flex-shrink: 0; margin-top: 2px; }
+.ach-name { font-weight: 700; font-size: 15px; }
+.ach-desc { font-size: 13px; color: var(--muted); margin-top: 2px; line-height: 1.45; }
+.ach-bar-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.ach-bar { flex: 1; }
+.ach-prog { font-size: 12.5px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.ach-tier { font-size: 12px; font-weight: 700; color: var(--amber); margin-top: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+.ach-card.locked .ach-tier { color: var(--muted); }
+.ach-lock { position: absolute; top: 10px; right: 10px; color: var(--muted); }
+.ach-shine { position: absolute; top: 0; left: -60%; width: 40%; height: 100%; background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.35), transparent); transform: skewX(-18deg); animation: achShine 3.2s ease-in-out infinite; pointer-events: none; }
+@keyframes achShine { 0%, 55% { left: -60%; } 90%, 100% { left: 130%; } }
+html.dark .ach-card.unlocked { background: linear-gradient(135deg, var(--surface), rgba(249, 115, 22, 0.12)); }
+
 /* ---------- Settings rows ---------- */
 .set-card { padding: 20px; }
 .set-row { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--line); }
@@ -926,6 +967,7 @@ setTimeout(function () { var el = document.getElementById('bootLoader'); if (el)
       </div>
       <div class="toolbar-row">
         <a class="btn ghost small" href="#account" id="homeAccountBtn" data-i18n="My account">My account</a>
+        <a class="btn ghost small" href="#achievements" data-i18n="Achievements">Achievements</a>
       </div>
     </div>
     <div class="hero">
@@ -1031,6 +1073,15 @@ setTimeout(function () { var el = document.getElementById('bootLoader'); if (el)
     <div id="accountBody"></div>
   </section>
 
+  <!-- ================= ACHIEVEMENTS ================= -->
+  <section class="view" id="view-achievements">
+    <div class="view-head">
+      <h1 data-i18n="Achievements">Achievements</h1>
+      <p data-i18n="Earn medals as you play. Every achievement is tracked on this device.">Earn medals as you play. Every achievement is tracked on this device.</p>
+    </div>
+    <div id="achievementsBody"></div>
+  </section>
+
   <!-- ================= SETTINGS ================= -->
   <section class="view" id="view-settings">
     <div class="view-head">
@@ -1070,6 +1121,7 @@ setTimeout(function () { var el = document.getElementById('bootLoader'); if (el)
         <button class="btn ghost small" type="button" id="replayTutorialBtn" data-i18n="Replay tutorial">Replay tutorial</button>
       </div>
       <div class="set-row">
+        <span class="account-avatar" id="settingsAccountAvatar">?</span>
         <div class="set-main">
           <p class="set-title" data-i18n="My account">My account</p>
           <p class="set-sub" id="settingsAccountSub"></p>
@@ -1394,11 +1446,14 @@ setTimeout(function () { var el = document.getElementById('bootLoader'); if (el)
 const Core = (() => {
 /* Version rule: bump the version on every deployment. Patch number for fixes, minor number for new features. */
 /* Rule for future updates: add a new WHATS_NEW entry and bump APP_VERSION, the dialog appears by itself after the update. */
-const APP_VERSION = '1.2.1';
+const APP_VERSION = '1.3.0';
 const TERMS_VERSION = '1.0';
 /* Maintenance mode: set MAINTENANCE = true and deploy to show maintenance during an update, then deploy the new version with MAINTENANCE = false to go live. */
-const MAINTENANCE = false;
+const MAINTENANCE = true;
 const WHATS_NEW = {
+  '1.3.0': [
+    'New avatars, your own profile photo, and redesigned achievements and medals.'
+  ],
   '1.2.1': [
     'A jump game now lives on the maintenance screen: tap, click or press Space to jump over obstacles while you wait.'
   ],
@@ -1430,6 +1485,7 @@ const WHATS_NEW = {
 };
 /* Patch Notes dates, one per version in WHATS_NEW. Newest version is listed first in the Patch Notes view. */
 const PATCH_DATES = {
+  '1.3.0': '10 Dec 2026',
   '1.2.1': '10 Dec 2026',
   '1.2.0': '10 Dec 2026',
   '1.1.1': '10 Dec 2026',
@@ -1636,6 +1692,37 @@ const I18N_EN = {
   'Playing as guest. Create an account to keep your progress under your name.': 'Playing as guest. Create an account to keep your progress under your name.',
   'This account lives only on this device. Sign up again on another phone to use it there.': 'This account lives only on this device. Sign up again on another phone to use it there.',
   'Choose your avatar': 'Choose your avatar',
+  'Lion': 'Lion', 'Penguin': 'Penguin', 'Koala': 'Koala', 'Dog': 'Dog',
+  'Your photo': 'Your photo', 'Upload photo': 'Upload photo', 'Replace photo': 'Replace photo',
+  'Remove photo': 'Remove photo', 'Using your photo': 'Using your photo',
+  'Your photo is stored only on this device and is never uploaded to any server.': 'Your photo is stored only on this device and is never uploaded to any server.',
+  'Please choose an image file.': 'Please choose an image file.',
+  'That photo could not be loaded. Please try another image.': 'That photo could not be loaded. Please try another image.',
+  'Photo removed.': 'Photo removed.', 'Photo saved.': 'Photo saved.',
+  'Achievements': 'Achievements',
+  'Earn medals as you play. Every achievement is tracked on this device.': 'Earn medals as you play. Every achievement is tracked on this device.',
+  'unlocked': 'unlocked', 'Bronze': 'Bronze', 'Silver': 'Silver', 'Gold': 'Gold', 'Medal': 'Medal',
+  'First win': 'First win', 'Win your first level.': 'Win your first level.',
+  '10 wins': '10 wins', 'Win 10 levels.': 'Win 10 levels.',
+  '50 wins': '50 wins', 'Win 50 levels.': 'Win 50 levels.',
+  '100 wins': '100 wins', 'Win 100 levels.': 'Win 100 levels.',
+  '10 levels done': '10 levels done', 'Complete 10 levels.': 'Complete 10 levels.',
+  '25 levels done': '25 levels done', 'Complete 25 levels.': 'Complete 25 levels.',
+  '50 levels done': '50 levels done', 'Complete 50 levels.': 'Complete 50 levels.',
+  '100 levels done': '100 levels done', 'Complete 100 levels.': 'Complete 100 levels.',
+  'Score 1,000': 'Score 1,000', 'Score 1,000 or more in one level.': 'Score 1,000 or more in one level.',
+  'Score 5,000': 'Score 5,000', 'Score 5,000 or more in one level.': 'Score 5,000 or more in one level.',
+  'Score 10,000': 'Score 10,000', 'Score 10,000 or more in one level.': 'Score 10,000 or more in one level.',
+  '3 day streak': '3 day streak', 'Play 3 days in a row.': 'Play 3 days in a row.',
+  '7 day streak': '7 day streak', 'Play 7 days in a row.': 'Play 7 days in a row.',
+  '30 day streak': '30 day streak', 'Play 30 days in a row.': 'Play 30 days in a row.',
+  '10 games': '10 games', 'Play 10 games.': 'Play 10 games.',
+  '50 games': '50 games', 'Play 50 games.': 'Play 50 games.',
+  '100 games': '100 games', 'Play 100 games.': 'Play 100 games.',
+  'Daily star': 'Daily star', 'Complete the daily challenge today.': 'Complete the daily challenge today.',
+  '500 XP': '500 XP', 'Earn 500 XP in total.': 'Earn 500 XP in total.',
+  '2,000 XP': '2,000 XP', 'Earn 2,000 XP in total.': 'Earn 2,000 XP in total.',
+  '5,000 XP': '5,000 XP', 'Earn 5,000 XP in total.': 'Earn 5,000 XP in total.',
   'Fox': 'Fox', 'Panda': 'Panda', 'Cat': 'Cat', 'Owl': 'Owl', 'Rabbit': 'Rabbit', 'Tiger': 'Tiger', 'Frog': 'Frog', 'Bird': 'Bird',
   'Board themes': 'Board themes',
   'Playing as guest. Create an account to keep records under your name.': 'Playing as guest. Create an account to keep records under your name.',
@@ -1781,6 +1868,37 @@ const I18N_MY = {
   'Playing as guest. Create an account to keep your progress under your name.': 'ဧည့်သည်အနေနဲ့ ကစားနေပါတယ်။ သင့်နာမည်နဲ့ တိုးတက်မှု သိမ်းထားဖို့ အကောင့် ဖွင့်ပါ။',
   'This account lives only on this device. Sign up again on another phone to use it there.': 'ဒီအကောင့်က ဒီစက်ပေါ်မှာပဲ ရှိပါတယ်။ တခြားဖုန်းမှာ သုံးချင်ရင် အဲဒီဖုန်းမှာ ထပ်ဖွင့်ပါ။',
   'Choose your avatar': 'ကိုယ့် avatar ရွေးပါ',
+  'Lion': 'ခြင်္သေ့', 'Penguin': 'ပင်ဂွင်း', 'Koala': 'ကိုအာလာ', 'Dog': 'ခွေး',
+  'Your photo': 'သင့်ဓာတ်ပုံ', 'Upload photo': 'ဓာတ်ပုံ တင်မယ်', 'Replace photo': 'ဓာတ်ပုံ အစားထိုးမယ်',
+  'Remove photo': 'ဓာတ်ပုံ ဖျက်မယ်', 'Using your photo': 'သင့်ဓာတ်ပုံကို သုံးနေပါတယ်',
+  'Your photo is stored only on this device and is never uploaded to any server.': 'သင့်ဓာတ်ပုံကို ဒီစက်ပေါ်မှာပဲ သိမ်းထားပြီး ဆာဗာကို ဘယ်တော့မှ မတင်ပါဘူး။',
+  'Please choose an image file.': 'ပုံဖိုင်တစ်ခုကို ရွေးပါ။',
+  'That photo could not be loaded. Please try another image.': 'အဲဒီဓာတ်ပုံကို ဖွင့်လို့မရပါ။ တခြားပုံ ထပ်ကြိုးစားပါ။',
+  'Photo removed.': 'ဓာတ်ပုံ ဖျက်ပြီးပါပြီ။', 'Photo saved.': 'ဓာတ်ပုံ သိမ်းပြီးပါပြီ။',
+  'Achievements': 'အောင်မြင်မှုများ',
+  'Earn medals as you play. Every achievement is tracked on this device.': 'ကစားရင်း ဆုတံဆိပ်တွေ ရယူပါ။ အောင်မြင်မှုတိုင်းကို ဒီစက်ပေါ်မှာ မှတ်ထားပါတယ်။',
+  'unlocked': 'ပွင့်ပြီးသား', 'Bronze': 'ကြေး', 'Silver': 'ငွေ', 'Gold': 'ရွှေ', 'Medal': 'ဆုတံဆိပ်',
+  'First win': 'ပထမဆုံး အနိုင်ရ', 'Win your first level.': 'ပထမဆုံး အဆင့်ကို နိုင်ပါ။',
+  '10 wins': '10 ကြိမ် အနိုင်ရ', 'Win 10 levels.': 'အဆင့် 10 ခု နိုင်ပါ။',
+  '50 wins': '50 ကြိမ် အနိုင်ရ', 'Win 50 levels.': 'အဆင့် 50 ခု နိုင်ပါ။',
+  '100 wins': '100 ကြိမ် အနိုင်ရ', 'Win 100 levels.': 'အဆင့် 100 ခု နိုင်ပါ။',
+  '10 levels done': 'အဆင့် 10 ခု ပြီးပြီ', 'Complete 10 levels.': 'အဆင့် 10 ခု ပြီးအောင် ကစားပါ။',
+  '25 levels done': 'အဆင့် 25 ခု ပြီးပြီ', 'Complete 25 levels.': 'အဆင့် 25 ခု ပြီးအောင် ကစားပါ။',
+  '50 levels done': 'အဆင့် 50 ခု ပြီးပြီ', 'Complete 50 levels.': 'အဆင့် 50 ခု ပြီးအောင် ကစားပါ။',
+  '100 levels done': 'အဆင့် 100 ခု ပြီးပြီ', 'Complete 100 levels.': 'အဆင့် 100 ခု ပြီးအောင် ကစားပါ။',
+  'Score 1,000': 'ရမှတ် 1,000', 'Score 1,000 or more in one level.': 'အဆင့်တစ်ခုမှာ ရမှတ် 1,000 ဒါမှမဟုတ် အဲဒီထက် ပိုရပါ။',
+  'Score 5,000': 'ရမှတ် 5,000', 'Score 5,000 or more in one level.': 'အဆင့်တစ်ခုမှာ ရမှတ် 5,000 ဒါမှမဟုတ် အဲဒီထက် ပိုရပါ။',
+  'Score 10,000': 'ရမှတ် 10,000', 'Score 10,000 or more in one level.': 'အဆင့်တစ်ခုမှာ ရမှတ် 10,000 ဒါမှမဟုတ် အဲဒီထက် ပိုရပါ။',
+  '3 day streak': '3 ရက် ဆက်တိုက်', 'Play 3 days in a row.': '3 ရက် ဆက်တိုက် ကစားပါ။',
+  '7 day streak': '7 ရက် ဆက်တိုက်', 'Play 7 days in a row.': '7 ရက် ဆက်တိုက် ကစားပါ။',
+  '30 day streak': '30 ရက် ဆက်တိုက်', 'Play 30 days in a row.': '30 ရက် ဆက်တိုက် ကစားပါ။',
+  '10 games': '10 ပွဲ ကစား', 'Play 10 games.': '10 ပွဲ ကစားပါ။',
+  '50 games': '50 ပွဲ ကစား', 'Play 50 games.': '50 ပွဲ ကစားပါ။',
+  '100 games': '100 ပွဲ ကစား', 'Play 100 games.': '100 ပွဲ ကစားပါ။',
+  'Daily star': 'နေ့စဉ် ကြယ်', 'Complete the daily challenge today.': 'ဒီနေ့ရဲ့ နေ့စဉ် စိန်ခေါ်မှုကို ပြီးအောင် လုပ်ပါ။',
+  '500 XP': 'XP 500', 'Earn 500 XP in total.': 'စုစုပေါင်း XP 500 ရပါ။',
+  '2,000 XP': 'XP 2,000', 'Earn 2,000 XP in total.': 'စုစုပေါင်း XP 2,000 ရပါ။',
+  '5,000 XP': 'XP 5,000', 'Earn 5,000 XP in total.': 'စုစုပေါင်း XP 5,000 ရပါ။',
   'Fox': 'မြေခွေး', 'Panda': 'ပန်ဒါ', 'Cat': 'ကြောင်', 'Owl': 'ဇီးကွက်', 'Rabbit': 'ယုန်', 'Tiger': 'ကျား', 'Frog': 'ဖား', 'Bird': 'ငှက်',
   'Board themes': 'ဘုတ်အပြင်အဆင်များ',
   'Playing as guest. Create an account to keep records under your name.': 'ဧည့်သည်အနေဖြင့် ကစားနေပါသည်။ သင့်အမည်ဖြင့် မှတ်တမ်းထားရန် အကောင့်ဖွင့်ပါ။',
@@ -1833,7 +1951,7 @@ function toast(msg) {
 }
 
 /* ---------------- Router ---------------- */
-const ROUTES = ['home', 'levels', 'play', 'themes', 'account', 'settings', 'terms', 'cookies', 'support', 'patchnotes'];
+const ROUTES = ['home', 'levels', 'play', 'themes', 'account', 'achievements', 'settings', 'terms', 'cookies', 'support', 'patchnotes'];
 let currentRoute = 'home';
 function route() {
   const hash = (location.hash || '#home').replace(/^#/, '');
@@ -1850,6 +1968,7 @@ function route() {
   if (name === 'support') Coffee.renderList();
   if (name === 'patchnotes') renderPatchNotes();
   if (name === 'account') Account.render();
+  if (name === 'achievements') Achievements.render();
 }
 
 /* ---------------- Loading screen ---------------- */
@@ -2166,76 +2285,150 @@ const Store = (() => {
   return { init, ready: () => readyPromise, getAll, get, put, remove, clearAll, usingFallback: () => useLS };
 })();
 
-/* ---------------- Avatars: 8 animal faces, same set as NES:Sudoku ---------------- */
+/* ---------------- Avatars: 12 premium animal faces, same set as NES:Sudoku plus lion, penguin, koala and dog ---------------- */
 const Avatars = (() => {
   const wrap = inner => '<svg viewBox="0 0 48 48" fill="none" aria-hidden="true">' + inner + '</svg>';
+  const rg = (id, c1, c2) => '<radialGradient id="av-' + id + '" cx="35%" cy="30%" r="85%"><stop offset="0%" stop-color="' + c1 + '"/><stop offset="100%" stop-color="' + c2 + '"/></radialGradient>';
+  const eye = (x, y, r) => '<circle cx="' + x + '" cy="' + y + '" r="' + (r || 2.2) + '" fill="#2b2118"/><circle cx="' + (x - 0.7) + '" cy="' + (y - 0.7) + '" r="0.8" fill="#fff"/>';
+  const blush = (x, y) => '<ellipse cx="' + x + '" cy="' + y + '" rx="3" ry="1.8" fill="#f49b9b" opacity="0.55"/>';
   const fox = wrap(
-    '<path d="M10 16L6 4l12 6z" fill="#e07b39"/><path d="M38 16l4-12-12 6z" fill="#e07b39"/>' +
+    '<defs>' + rg('fox-face', '#fbb26b', '#d96f2a') + '</defs>' +
+    '<path d="M10 16L6 4l12 6z" fill="#c85f1e"/><path d="M38 16l4-12-12 6z" fill="#c85f1e"/>' +
     '<path d="M10 15l-2-7 7 4z" fill="#f6c9a8"/><path d="M38 15l2-7-7 4z" fill="#f6c9a8"/>' +
-    '<circle cx="24" cy="27" r="15" fill="#e07b39"/>' +
+    '<circle cx="24" cy="27" r="15" fill="url(#av-fox-face)"/>' +
+    '<ellipse cx="18" cy="17" rx="7" ry="4" fill="#fff" opacity="0.18" transform="rotate(-18 18 17)"/>' +
     '<ellipse cx="24" cy="34" rx="8" ry="6" fill="#fff"/>' +
-    '<circle cx="18" cy="25" r="2.2" fill="#2b2118"/><circle cx="30" cy="25" r="2.2" fill="#2b2118"/>' +
-    '<path d="M22 32h4l-2 3.4z" fill="#2b2118"/>'
+    eye(18, 25) + eye(30, 25) + blush(12.5, 30) + blush(35.5, 30) +
+    '<path d="M22 32h4l-2 3.4z" fill="#2b2118"/>' +
+    '<path d="M20 36.5c1.2 1.2 2.6 1.8 4 1.8s2.8-0.6 4-1.8" stroke="#2b2118" stroke-width="1.4" stroke-linecap="round" fill="none"/>'
   );
   const panda = wrap(
+    '<defs>' + rg('panda-face', '#ffffff', '#e6e1f2') + '</defs>' +
     '<circle cx="12" cy="11" r="6" fill="#2b2118"/><circle cx="36" cy="11" r="6" fill="#2b2118"/>' +
-    '<circle cx="24" cy="27" r="15" fill="#fff" stroke="#e5e0f1"/>' +
+    '<circle cx="12" cy="11" r="2.8" fill="#4a4038"/><circle cx="36" cy="11" r="2.8" fill="#4a4038"/>' +
+    '<circle cx="24" cy="27" r="15" fill="url(#av-panda-face)"/>' +
+    '<ellipse cx="18" cy="17" rx="7" ry="4" fill="#fff" opacity="0.25" transform="rotate(-18 18 17)"/>' +
     '<ellipse cx="17" cy="25" rx="4" ry="5.5" fill="#2b2118" transform="rotate(-15 17 25)"/>' +
     '<ellipse cx="31" cy="25" rx="4" ry="5.5" fill="#2b2118" transform="rotate(15 31 25)"/>' +
     '<circle cx="17.5" cy="24" r="1.8" fill="#fff"/><circle cx="30.5" cy="24" r="1.8" fill="#fff"/>' +
+    '<circle cx="17.8" cy="23.4" r="0.7" fill="#2b2118"/><circle cx="30.8" cy="23.4" r="0.7" fill="#2b2118"/>' +
+    blush(12.5, 31) + blush(35.5, 31) +
     '<ellipse cx="24" cy="33" rx="3" ry="2.2" fill="#2b2118"/>' +
-    '<path d="M24 35v2.5M20.5 38.5c1 1.2 2.2 1.8 3.5 1.8s2.5-.6 3.5-1.8" stroke="#2b2118" stroke-width="1.6" stroke-linecap="round"/>'
+    '<path d="M24 35v2.5M20.5 38.5c1 1.2 2.2 1.8 3.5 1.8s2.5-0.6 3.5-1.8" stroke="#2b2118" stroke-width="1.6" stroke-linecap="round" fill="none"/>'
   );
   const cat = wrap(
-    '<path d="M11 18L8 5l12 7z" fill="#8a7f9e"/><path d="M37 18l3-13-12 7z" fill="#8a7f9e"/>' +
+    '<defs>' + rg('cat-face', '#b3a8cc', '#7c7194') + '</defs>' +
+    '<path d="M11 18L8 5l12 7z" fill="#6d6284"/><path d="M37 18l3-13-12 7z" fill="#6d6284"/>' +
     '<path d="M11.5 16.5L9.8 8.5l6 4z" fill="#f6c9d8"/><path d="M36.5 16.5l1.7-8-6 4z" fill="#f6c9d8"/>' +
-    '<circle cx="24" cy="27" r="15" fill="#8a7f9e"/>' +
-    '<circle cx="18" cy="25" r="2.2" fill="#2b2118"/><circle cx="30" cy="25" r="2.2" fill="#2b2118"/>' +
+    '<circle cx="24" cy="27" r="15" fill="url(#av-cat-face)"/>' +
+    '<ellipse cx="18" cy="17" rx="7" ry="4" fill="#fff" opacity="0.18" transform="rotate(-18 18 17)"/>' +
+    eye(18, 25) + eye(30, 25) + blush(12.5, 30) + blush(35.5, 30) +
     '<path d="M22 31h4l-2 2.6z" fill="#e58aa5"/>' +
+    '<path d="M20 34.5c1.2 1 2.6 1.5 4 1.5s2.8-0.5 4-1.5" stroke="#2b2118" stroke-width="1.4" stroke-linecap="round" fill="none"/>' +
     '<path d="M8 27h7M9 32l6-2M33 25h7M33 30l6 2" stroke="#cfc6e6" stroke-width="1.4" stroke-linecap="round"/>'
   );
   const owl = wrap(
-    '<path d="M11 14L7 4l9 6z" fill="#8b5e34"/><path d="M37 14l4-10-9 6z" fill="#8b5e34"/>' +
-    '<circle cx="24" cy="27" r="15" fill="#8b5e34"/>' +
+    '<defs>' + rg('owl-face', '#a4713f', '#7a4e24') + '</defs>' +
+    '<path d="M11 14L7 4l9 6z" fill="#6b4420"/><path d="M37 14l4-10-9 6z" fill="#6b4420"/>' +
+    '<circle cx="24" cy="27" r="15" fill="url(#av-owl-face)"/>' +
+    '<ellipse cx="18" cy="16" rx="7" ry="4" fill="#fff" opacity="0.14" transform="rotate(-18 18 16)"/>' +
     '<circle cx="17.5" cy="25" r="6" fill="#fff"/><circle cx="30.5" cy="25" r="6" fill="#fff"/>' +
     '<circle cx="17.5" cy="25" r="2.6" fill="#2b2118"/><circle cx="30.5" cy="25" r="2.6" fill="#2b2118"/>' +
+    '<circle cx="16.6" cy="24" r="0.9" fill="#fff"/><circle cx="29.6" cy="24" r="0.9" fill="#fff"/>' +
     '<path d="M24 29l-3.4 4h6.8z" fill="#f59e0b"/>' +
-    '<path d="M18 37c2 1.6 4 2.4 6 2.4s4-.8 6-2.4" stroke="#5b3a1a" stroke-width="1.6" stroke-linecap="round" fill="none"/>'
+    '<path d="M18 37c2 1.6 4 2.4 6 2.4s4-0.8 6-2.4" stroke="#5b3a1a" stroke-width="1.6" stroke-linecap="round" fill="none"/>' +
+    '<path d="M15 20c1.5-1 3-1.5 4.5-1.5M28.5 18.5c1.5 0 3 0.5 4.5 1.5" stroke="#5b3a1a" stroke-width="1.2" stroke-linecap="round" fill="none" opacity="0.6"/>'
   );
   const rabbit = wrap(
-    '<ellipse cx="17" cy="11" rx="4.5" ry="10" fill="#b9b3c9"/><ellipse cx="31" cy="11" rx="4.5" ry="10" fill="#b9b3c9"/>' +
+    '<defs>' + rg('rabbit-face', '#e6e1f0', '#c0b9d2') + '</defs>' +
+    '<ellipse cx="17" cy="11" rx="4.5" ry="10" fill="#b3abc7"/><ellipse cx="31" cy="11" rx="4.5" ry="10" fill="#b3abc7"/>' +
     '<ellipse cx="17" cy="12" rx="2" ry="6.5" fill="#f6c9d8"/><ellipse cx="31" cy="12" rx="2" ry="6.5" fill="#f6c9d8"/>' +
-    '<circle cx="24" cy="29" r="14" fill="#cfc9dd"/>' +
-    '<circle cx="18.5" cy="27" r="2.2" fill="#2b2118"/><circle cx="29.5" cy="27" r="2.2" fill="#2b2118"/>' +
+    '<circle cx="24" cy="29" r="14" fill="url(#av-rabbit-face)"/>' +
+    '<ellipse cx="19" cy="19" rx="6" ry="3.5" fill="#fff" opacity="0.2" transform="rotate(-18 19 19)"/>' +
+    eye(18.5, 27) + eye(29.5, 27) + blush(13, 31) + blush(35, 31) +
     '<path d="M22 32h4l-2 2.6z" fill="#e58aa5"/>' +
     '<path d="M22 35h4v3a2 2 0 0 1-4 0z" fill="#fff" stroke="#b9b3c9"/>'
   );
   const tiger = wrap(
-    '<path d="M11 18L8 5l12 7z" fill="#e07b39"/><path d="M37 18l3-13-12 7z" fill="#e07b39"/>' +
-    '<circle cx="24" cy="27" r="15" fill="#f59e0b"/>' +
-    '<path d="M14 18l4 1.5M34 18l-4 1.5M13 25h4M31 25h4M15 14l3 2M30 14l-3 2" stroke="#2b2118" stroke-width="1.8" stroke-linecap="round"/>' +
+    '<defs>' + rg('tiger-face', '#fbbf4d', '#dd7e0a') + '</defs>' +
+    '<path d="M11 18L8 5l12 7z" fill="#c85f1e"/><path d="M37 18l3-13-12 7z" fill="#c85f1e"/>' +
+    '<path d="M11.5 16.5L9.8 8.5l6 4z" fill="#f6c9d8"/><path d="M36.5 16.5l1.7-8-6 4z" fill="#f6c9d8"/>' +
+    '<circle cx="24" cy="27" r="15" fill="url(#av-tiger-face)"/>' +
+    '<ellipse cx="18" cy="17" rx="7" ry="4" fill="#fff" opacity="0.18" transform="rotate(-18 18 17)"/>' +
+    '<path d="M24 13v5M20 14.5l-2 4M28 14.5l2 4" stroke="#2b2118" stroke-width="1.8" stroke-linecap="round"/>' +
+    '<path d="M13 25h4M31 25h4M14 18l4 1.5M34 18l-4 1.5" stroke="#2b2118" stroke-width="1.8" stroke-linecap="round"/>' +
     '<ellipse cx="24" cy="34" rx="8" ry="6" fill="#fff"/>' +
-    '<circle cx="18" cy="26" r="2.2" fill="#2b2118"/><circle cx="30" cy="26" r="2.2" fill="#2b2118"/>' +
+    eye(18, 26) + eye(30, 26) + blush(12.5, 30) + blush(35.5, 30) +
     '<path d="M22 32h4l-2 3.4z" fill="#e58aa5"/>'
   );
   const frog = wrap(
-    '<circle cx="15" cy="13" r="6.5" fill="#22c55e"/><circle cx="33" cy="13" r="6.5" fill="#22c55e"/>' +
+    '<defs>' + rg('frog-face', '#4ade80', '#16a34a') + '</defs>' +
+    '<circle cx="15" cy="13" r="6.5" fill="url(#av-frog-face)"/><circle cx="33" cy="13" r="6.5" fill="url(#av-frog-face)"/>' +
     '<circle cx="15" cy="13" r="3" fill="#fff"/><circle cx="33" cy="13" r="3" fill="#fff"/>' +
     '<circle cx="15" cy="13" r="1.6" fill="#2b2118"/><circle cx="33" cy="13" r="1.6" fill="#2b2118"/>' +
-    '<circle cx="24" cy="28" r="15" fill="#22c55e"/>' +
-    '<circle cx="14" cy="24" r="3.5" fill="#86efac" opacity="0.7"/><circle cx="34" cy="24" r="3.5" fill="#86efac" opacity="0.7"/>' +
+    '<circle cx="14.4" cy="12.4" r="0.7" fill="#fff"/><circle cx="32.4" cy="12.4" r="0.7" fill="#fff"/>' +
+    '<circle cx="24" cy="28" r="15" fill="url(#av-frog-face)"/>' +
+    '<ellipse cx="18" cy="18" rx="7" ry="4" fill="#fff" opacity="0.18" transform="rotate(-18 18 18)"/>' +
+    '<circle cx="14" cy="25" r="3.5" fill="#86efac" opacity="0.7"/><circle cx="34" cy="25" r="3.5" fill="#86efac" opacity="0.7"/>' +
     '<path d="M16 32c2.5 2.6 5.2 3.8 8 3.8s5.5-1.2 8-3.8" stroke="#14532d" stroke-width="1.8" stroke-linecap="round" fill="none"/>'
   );
   const bird = wrap(
-    '<path d="M24 6c1.5-2.5 4-3.5 6-3-.5 2.5-2.5 4-5 4.5" fill="#f59e0b"/>' +
-    '<circle cx="24" cy="26" r="15" fill="#38bdf8"/>' +
-    '<path d="M15 18c2-2.5 5-4 9-4" stroke="#0284c7" stroke-width="1.6" stroke-linecap="round" fill="none"/>' +
-    '<circle cx="18.5" cy="24" r="2.4" fill="#2b2118"/><circle cx="29.5" cy="24" r="2.4" fill="#2b2118"/>' +
+    '<defs>' + rg('bird-face', '#7dd3fc', '#0284c7') + '</defs>' +
+    '<path d="M24 6c1.5-2.5 4-3.5 6-3-0.5 2.5-2.5 4-5 4.5" fill="#f59e0b"/>' +
+    '<circle cx="24" cy="26" r="15" fill="url(#av-bird-face)"/>' +
+    '<ellipse cx="18" cy="16" rx="7" ry="4" fill="#fff" opacity="0.2" transform="rotate(-18 18 16)"/>' +
+    '<path d="M15 18c2-2.5 5-4 9-4" stroke="#0369a1" stroke-width="1.6" stroke-linecap="round" fill="none"/>' +
+    eye(18.5, 24, 2.4) + eye(29.5, 24, 2.4) + blush(13, 29) + blush(35, 29) +
     '<path d="M24 29l-4 2.5c1.2 2 2.6 3 4 3s2.8-1 4-3z" fill="#f59e0b"/>' +
-    '<path d="M12 38c3 2 6 3 12 3s9-1 12-3" stroke="#0284c7" stroke-width="1.6" stroke-linecap="round" fill="none"/>'
+    '<path d="M12 38c3 2 6 3 12 3s9-1 12-3" stroke="#0369a1" stroke-width="1.6" stroke-linecap="round" fill="none"/>'
   );
-  const ALL = { fox: fox, panda: panda, cat: cat, owl: owl, rabbit: rabbit, tiger: tiger, frog: frog, bird: bird };
-  const KEYS = ['fox', 'panda', 'cat', 'owl', 'rabbit', 'tiger', 'frog', 'bird'];
+  const lion = wrap(
+    '<defs>' + rg('lion-mane', '#b45309', '#7c2d12') + rg('lion-face', '#fbc46b', '#e08a1e') + '</defs>' +
+    '<circle cx="24" cy="26" r="17.5" fill="#92400e"/>' +
+    '<circle cx="24" cy="26" r="16" fill="url(#av-lion-mane)"/>' +
+    '<circle cx="12" cy="14" r="3.5" fill="url(#av-lion-face)"/><circle cx="36" cy="14" r="3.5" fill="url(#av-lion-face)"/>' +
+    '<circle cx="24" cy="28" r="13.5" fill="url(#av-lion-face)"/>' +
+    '<ellipse cx="19" cy="19" rx="6" ry="3.5" fill="#fff" opacity="0.2" transform="rotate(-18 19 19)"/>' +
+    '<ellipse cx="24" cy="34" rx="7.5" ry="5.5" fill="#fff" opacity="0.9"/>' +
+    eye(18.5, 26) + eye(29.5, 26) + blush(13.5, 30.5) + blush(34.5, 30.5) +
+    '<path d="M21 31.5h6l-3 3.2z" fill="#7c2d12"/>' +
+    '<path d="M20.5 36c1 1 2.2 1.5 3.5 1.5s2.5-0.5 3.5-1.5" stroke="#7c2d12" stroke-width="1.4" stroke-linecap="round" fill="none"/>'
+  );
+  const penguin = wrap(
+    '<defs>' + rg('penguin-body', '#46587e', '#1e2a44') + '</defs>' +
+    '<circle cx="24" cy="26" r="15" fill="url(#av-penguin-body)"/>' +
+    '<ellipse cx="18" cy="16" rx="7" ry="4" fill="#fff" opacity="0.14" transform="rotate(-18 18 16)"/>' +
+    '<ellipse cx="17.5" cy="24" rx="4.2" ry="5" fill="#fff"/><ellipse cx="30.5" cy="24" rx="4.2" ry="5" fill="#fff"/>' +
+    eye(17.5, 24) + eye(30.5, 24) +
+    '<ellipse cx="24" cy="35" rx="9" ry="6.5" fill="#fff" opacity="0.95"/>' +
+    '<path d="M21.5 29.5h5l-2.5 3.2z" fill="#f59e0b"/>' +
+    blush(12.5, 29) + blush(35.5, 29)
+  );
+  const koala = wrap(
+    '<defs>' + rg('koala-face', '#c3c9d4', '#8b93a3') + rg('koala-ear', '#aab1bf', '#7e8694') + '</defs>' +
+    '<circle cx="11" cy="12" r="7" fill="url(#av-koala-ear)"/><circle cx="37" cy="12" r="7" fill="url(#av-koala-ear)"/>' +
+    '<circle cx="11" cy="12" r="4" fill="#d7dbe3"/><circle cx="37" cy="12" r="4" fill="#d7dbe3"/>' +
+    '<circle cx="24" cy="27" r="14.5" fill="url(#av-koala-face)"/>' +
+    '<ellipse cx="18" cy="17" rx="6.5" ry="3.5" fill="#fff" opacity="0.2" transform="rotate(-18 18 17)"/>' +
+    eye(17.5, 25) + eye(30.5, 25) + blush(12.5, 30) + blush(35.5, 30) +
+    '<ellipse cx="24" cy="31" rx="4.5" ry="6" fill="#5b6472"/>' +
+    '<ellipse cx="22.5" cy="28.5" rx="1.4" ry="2" fill="#fff" opacity="0.35"/>'
+  );
+  const dog = wrap(
+    '<defs>' + rg('dog-face', '#d29a63', '#9a6a3d') + '</defs>' +
+    '<ellipse cx="10" cy="24" rx="4" ry="9" fill="#8a5a30" transform="rotate(12 10 24)"/>' +
+    '<ellipse cx="38" cy="24" rx="4" ry="9" fill="#8a5a30" transform="rotate(-12 38 24)"/>' +
+    '<circle cx="24" cy="27" r="15" fill="url(#av-dog-face)"/>' +
+    '<ellipse cx="18" cy="17" rx="7" ry="4" fill="#fff" opacity="0.18" transform="rotate(-18 18 17)"/>' +
+    '<ellipse cx="24" cy="18" rx="6" ry="4" fill="#e8b98a" opacity="0.6"/>' +
+    '<ellipse cx="24" cy="34" rx="8" ry="5.5" fill="#f3e3d3"/>' +
+    eye(18, 25) + eye(30, 25) + blush(12.5, 30) + blush(35.5, 30) +
+    '<ellipse cx="24" cy="31.5" rx="3.2" ry="2.4" fill="#2b2118"/>' +
+    '<ellipse cx="24" cy="38" rx="2.5" ry="1.8" fill="#f49b9b"/>' +
+    '<path d="M24 34v2.5" stroke="#2b2118" stroke-width="1.4" stroke-linecap="round"/>'
+  );
+  const ALL = { fox: fox, panda: panda, cat: cat, owl: owl, rabbit: rabbit, tiger: tiger, frog: frog, bird: bird, lion: lion, penguin: penguin, koala: koala, dog: dog };
+  const KEYS = ['fox', 'panda', 'cat', 'owl', 'rabbit', 'tiger', 'frog', 'bird', 'lion', 'penguin', 'koala', 'dog'];
   function svgFor(key) { return ALL[key] || ALL.fox; }
   return { svgFor: svgFor, KEYS: KEYS };
 })();
@@ -2252,6 +2445,7 @@ const Account = (() => {
   function normalize(acc) {
     if (!acc) return guestRecord();
     if (Avatars.KEYS.indexOf(acc.avatar) < 0) acc.avatar = 'fox';
+    if (acc.photo && typeof acc.photo !== 'string') delete acc.photo;
     if (!acc.boardTheme) acc.boardTheme = 'classic';
     if (!Array.isArray(acc.themesSeen)) acc.themesSeen = [];
     return acc;
@@ -2286,6 +2480,65 @@ const Account = (() => {
     if (!current || Avatars.KEYS.indexOf(key) < 0) return;
     current.avatar = key;
     await save();
+  }
+  /* Profile photo: a downscaled JPEG data URL stored on the account
+     record, so it is per-account, needs no DB version change, and
+     works in the localStorage fallback too. The SVG avatar is the
+     fallback whenever no photo is set, and stays the choice underneath
+     a photo. */
+  function avatarHtml() {
+    if (current && current.photo) return '<img class="photo-img" src="' + Core.esc(current.photo) + '" alt="">';
+    return Avatars.svgFor((current && current.avatar) || 'fox');
+  }
+  function processPhotoFile(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || !file.type || file.type.indexOf('image/') !== 0) { reject(new Error('not-image')); return; }
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('read-failed'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('load-failed'));
+        img.onload = () => {
+          try {
+            const max = 512;
+            const scale = Math.min(1, max / Math.max(img.width, img.height));
+            const w = Math.max(1, Math.round(img.width * scale));
+            const h = Math.max(1, Math.round(img.height * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) { reject(new Error('no-canvas')); return; }
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', 0.82));
+          } catch (e) { reject(e); }
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+  async function setPhoto(dataUrl) {
+    if (!current || !dataUrl) return;
+    current.photo = dataUrl;
+    await save();
+  }
+  async function removePhoto() {
+    if (!current) return;
+    delete current.photo;
+    await save();
+  }
+  function photoSectionHtml() {
+    const hasPhoto = !!(current && current.photo);
+    return '<div class="section"><div class="section-head"><h2>' + Core.esc(t('Your photo')) + '</h2></div>' +
+      '<div class="photo-box">' +
+      '<span class="photo-preview">' + avatarHtml() + '</span>' +
+      '<div class="photo-main"><p class="note">' + Core.esc(t('Your photo is stored only on this device and is never uploaded to any server.')) + '</p>' +
+      (hasPhoto ? '<p class="note photo-using">' + Core.esc(t('Using your photo')) + '</p>' : '') +
+      '<div class="toolbar-row">' +
+      '<button class="btn" type="button" id="photoUploadBtn">' + Core.esc(t(hasPhoto ? 'Replace photo' : 'Upload photo')) + '</button>' +
+      (hasPhoto ? '<button class="btn ghost" type="button" id="photoRemoveBtn">' + Core.esc(t('Remove photo')) + '</button>' : '') +
+      '</div></div></div>' +
+      '<input type="file" id="photoInput" accept="image/*" class="photo-input" aria-hidden="true"></div>';
   }
   /* Sign up / sign in / sign out, usable from the form and from tests.
      Returns { ok: true } or { ok: false, error } with error 'exists',
@@ -2335,7 +2588,7 @@ const Account = (() => {
     const av = $('#homeAccountAvatar'), nm = $('#homeAccountName'), sub = $('#homeAccountSub');
     if (av && nm && sub) {
       const guest = isGuest();
-      av.innerHTML = Avatars.svgFor((current && current.avatar) || 'fox');
+      av.innerHTML = avatarHtml();
       nm.textContent = guest ? t('Guest') : current.name;
       sub.textContent = guest ? t('Your progress is saved on this device.') : t('Signed in as') + ' ' + current.contact;
     }
@@ -2362,7 +2615,7 @@ const Account = (() => {
     });
     const profileHtml =
       '<div class="card player-card">' +
-      '<div class="player-card-top"><span class="player-avatar">' + Avatars.svgFor(current.avatar || 'fox') + '</span>' +
+      '<div class="player-card-top"><span class="player-avatar">' + avatarHtml() + '</span>' +
       '<div><h2>' + Core.esc(guest ? t('Guest') : current.name) + '</h2><p class="note">' + (guest ? Core.esc(t('Playing as guest. Create an account to keep records under your name.')) : Core.esc(t('Signed in as')) + ' ' + Core.esc(current.contact)) + '</p></div></div>' +
       '<div class="player-card-stats">' +
       '<div class="player-stat"><p class="ps-label">' + Core.esc(t('Games played')) + '</p><p class="ps-value num">' + st.games + '</p></div>' +
@@ -2374,7 +2627,7 @@ const Account = (() => {
       '</div>' +
       '<div class="toolbar-row" style="margin-top: 16px;">' +
       (guest ? '' : '<button class="btn ghost" type="button" id="accSignOutBtn">' + Core.esc(t('Sign out')) + '</button>') +
-      '<a class="btn" href="#levels">' + Core.esc(t('Levels')) + '</a></div>' +
+      '<a class="btn" href="#levels">' + Core.esc(t('Levels')) + '</a><a class="btn ghost" href="#achievements">' + Core.esc(t('Achievements')) + '</a></div>' +
       '<p class="note" style="margin-top: 14px;">' + Core.esc(t('This account lives only on this device. Sign up again on another phone to use it there.')) + '</p>' +
       '</div>' +
       '<div class="section"><div class="section-head"><h2>' + Core.esc(t('Choose your avatar')) + '</h2></div>' +
@@ -2382,7 +2635,7 @@ const Account = (() => {
       Avatars.KEYS.map(k =>
         '<button type="button" class="avatar-pick' + ((current.avatar || 'fox') === k ? ' on' : '') + '" data-avatar="' + k + '" aria-label="' + Core.esc(t(k.charAt(0).toUpperCase() + k.slice(1))) + '">' + Avatars.svgFor(k) + '<span class="av-name">' + Core.esc(t(k.charAt(0).toUpperCase() + k.slice(1))) + '</span></button>'
       ).join('') +
-      '</div></div>';
+      '</div>' + photoSectionHtml() + '</div>';
     if (guest) {
       const isSignup = formMode === 'signup';
       body.innerHTML =
@@ -2445,8 +2698,135 @@ const Account = (() => {
       render();
       App.reload();
     });
+    const photoInput = $('#photoInput');
+    const photoUploadBtn = $('#photoUploadBtn');
+    if (photoUploadBtn && photoInput) photoUploadBtn.addEventListener('click', () => photoInput.click());
+    if (photoInput) photoInput.addEventListener('change', async () => {
+      const file = photoInput.files && photoInput.files[0];
+      photoInput.value = '';
+      if (!file) return;
+      try {
+        const dataUrl = await processPhotoFile(file);
+        await setPhoto(dataUrl);
+        Core.toast(t('Photo saved.'));
+        render();
+        App.reload();
+      } catch (e) {
+        Core.toast(t(file.type && file.type.indexOf('image/') === 0 ? 'That photo could not be loaded. Please try another image.' : 'Please choose an image file.'));
+      }
+    });
+    const photoRemoveBtn = $('#photoRemoveBtn');
+    if (photoRemoveBtn) photoRemoveBtn.addEventListener('click', async () => {
+      await removePhoto();
+      Core.toast(t('Photo removed.'));
+      render();
+      App.reload();
+    });
   }
-  return { loadSession, get, isGuest, accountId, save, setAvatar, signUp, signIn, signOut, migrateLegacy, render, renderHome };
+  return { loadSession, get, isGuest, accountId, save, setAvatar, avatarHtml, setPhoto, removePhoto, processPhotoFile, signUp, signIn, signOut, migrateLegacy, render, renderHome };
+})();
+
+
+/* ---------------- Achievements: medals earned live from recorded progress ---------------- */
+const Achievements = (() => {
+  const { $, esc, t } = Core;
+  function medalSvg(tier, id, locked) {
+    const p = 'ach-' + id + '-';
+    const c = locked
+      ? { a: '#f3f4f6', b: '#d1d5db', d: '#9ca3af', e: '#6b7280', ribbon: '#6b7280', ribbonDark: '#4b5563', laurel: '#6b7280' }
+      : tier === 'gold'
+        ? { a: '#fef9c3', b: '#fbbf24', d: '#d97706', e: '#92400e', ribbon: '#b91c1c', ribbonDark: '#7f1d1d', laurel: '#4d7c0f' }
+        : tier === 'silver'
+          ? { a: '#ffffff', b: '#cbd5e1', d: '#64748b', e: '#475569', ribbon: '#1d4ed8', ribbonDark: '#1e3a8a', laurel: '#4d7c0f' }
+          : { a: '#fcd9b8', b: '#d08a4b', d: '#92400e', e: '#78350f', ribbon: '#15803d', ribbonDark: '#14532d', laurel: '#4d7c0f' };
+    return '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><defs>' +
+      '<radialGradient id="' + p + 'face" cx="35%" cy="30%" r="80%">' +
+      '<stop offset="0%" stop-color="' + c.a + '"/><stop offset="55%" stop-color="' + c.b + '"/><stop offset="100%" stop-color="' + c.d + '"/></radialGradient>' +
+      '<linearGradient id="' + p + 'ribbon" x1="0" y1="0" x2="1" y2="0">' +
+      '<stop offset="0%" stop-color="' + c.ribbon + '"/><stop offset="100%" stop-color="' + c.ribbonDark + '"/></linearGradient></defs>' +
+      '<path d="M24 4l-8 22 9-3 3-13z" fill="url(#' + p + 'ribbon)"/>' +
+      '<path d="M40 4l8 22-9-3-3-13z" fill="url(#' + p + 'ribbon)"/>' +
+      '<circle cx="32" cy="38" r="17" fill="url(#' + p + 'face)" stroke="' + c.e + '" stroke-width="1.5"/>' +
+      '<circle cx="32" cy="38" r="13" fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="1.2"/>' +
+      '<ellipse cx="26" cy="30" rx="6" ry="3" fill="#fff" opacity="0.45" transform="rotate(-20 26 30)"/>' +
+      (locked
+        ? '<path d="M27 38v-3a5 5 0 0 1 10 0v3" stroke="' + c.e + '" stroke-width="2.4" fill="none"/><rect x="25" y="37" width="14" height="11" rx="2" fill="' + c.e + '"/>'
+        : '<path d="M32 30l2.2 4.6 5 0.7-3.6 3.5 0.9 5-4.5-2.4-4.5 2.4 0.9-5-3.6-3.5 5-0.7z" fill="#fff" opacity="0.95"/>') +
+      '<path d="M18 50c2 2.5 4.5 4 7 4.5M46 50c-2 2.5-4.5 4-7 4.5" stroke="' + c.laurel + '" stroke-width="1.6" stroke-linecap="round" fill="none"/>' +
+      '<ellipse cx="17" cy="52" rx="2.4" ry="1.2" fill="' + c.laurel + '" transform="rotate(-35 17 52)"/>' +
+      '<ellipse cx="47" cy="52" rx="2.4" ry="1.2" fill="' + c.laurel + '" transform="rotate(35 47 52)"/></svg>';
+  }
+  const DEFS = [
+    { id: 'first-win', tier: 'bronze', icon: Icons.trophy, target: 1, value: s => s.wins, name: 'First win', desc: 'Win your first level.' },
+    { id: 'wins-10', tier: 'silver', icon: Icons.trophy, target: 10, value: s => s.wins, name: '10 wins', desc: 'Win 10 levels.' },
+    { id: 'wins-50', tier: 'gold', icon: Icons.trophy, target: 50, value: s => s.wins, name: '50 wins', desc: 'Win 50 levels.' },
+    { id: 'wins-100', tier: 'gold', icon: Icons.trophy, target: 100, value: s => s.wins, name: '100 wins', desc: 'Win 100 levels.' },
+    { id: 'done-10', tier: 'bronze', icon: Icons.check, target: 10, value: s => s.levelsDone, name: '10 levels done', desc: 'Complete 10 levels.' },
+    { id: 'done-25', tier: 'silver', icon: Icons.check, target: 25, value: s => s.levelsDone, name: '25 levels done', desc: 'Complete 25 levels.' },
+    { id: 'done-50', tier: 'gold', icon: Icons.check, target: 50, value: s => s.levelsDone, name: '50 levels done', desc: 'Complete 50 levels.' },
+    { id: 'done-100', tier: 'gold', icon: Icons.check, target: 100, value: s => s.levelsDone, name: '100 levels done', desc: 'Complete 100 levels.' },
+    { id: 'best-1000', tier: 'bronze', icon: Icons.star, target: 1000, value: s => s.best, name: 'Score 1,000', desc: 'Score 1,000 or more in one level.' },
+    { id: 'best-5000', tier: 'silver', icon: Icons.star, target: 5000, value: s => s.best, name: 'Score 5,000', desc: 'Score 5,000 or more in one level.' },
+    { id: 'best-10000', tier: 'gold', icon: Icons.star, target: 10000, value: s => s.best, name: 'Score 10,000', desc: 'Score 10,000 or more in one level.' },
+    { id: 'streak-3', tier: 'bronze', icon: Icons.flame, target: 3, value: s => s.streak, name: '3 day streak', desc: 'Play 3 days in a row.' },
+    { id: 'streak-7', tier: 'silver', icon: Icons.flame, target: 7, value: s => s.streak, name: '7 day streak', desc: 'Play 7 days in a row.' },
+    { id: 'streak-30', tier: 'gold', icon: Icons.flame, target: 30, value: s => s.streak, name: '30 day streak', desc: 'Play 30 days in a row.' },
+    { id: 'games-10', tier: 'bronze', icon: Icons.blocks, target: 10, value: s => s.games, name: '10 games', desc: 'Play 10 games.' },
+    { id: 'games-50', tier: 'silver', icon: Icons.blocks, target: 50, value: s => s.games, name: '50 games', desc: 'Play 50 games.' },
+    { id: 'games-100', tier: 'gold', icon: Icons.blocks, target: 100, value: s => s.games, name: '100 games', desc: 'Play 100 games.' },
+    { id: 'daily-1', tier: 'gold', icon: Icons.calendar, target: 1, value: s => s.daily, name: 'Daily star', desc: 'Complete the daily challenge today.' },
+    { id: 'xp-500', tier: 'bronze', icon: Icons.target, target: 500, value: s => s.xp, name: '500 XP', desc: 'Earn 500 XP in total.' },
+    { id: 'xp-2000', tier: 'silver', icon: Icons.target, target: 2000, value: s => s.xp, name: '2,000 XP', desc: 'Earn 2,000 XP in total.' },
+    { id: 'xp-5000', tier: 'gold', icon: Icons.target, target: 5000, value: s => s.xp, name: '5,000 XP', desc: 'Earn 5,000 XP in total.' }
+  ];
+  function getStats() {
+    const p = Progress.get();
+    return {
+      wins: p ? (p.wins || 0) : 0,
+      levelsDone: Progress.levelsDone(),
+      best: Progress.bestScore(),
+      streak: p ? (p.streakCount || 0) : 0,
+      games: p ? (p.games || 0) : 0,
+      daily: Progress.dailyDoneToday() ? 1 : 0,
+      xp: p ? (p.xp || 0) : 0
+    };
+  }
+  function list() {
+    const s = getStats();
+    return DEFS.map(d => {
+      const v = d.value(s);
+      return {
+        id: d.id, tier: d.tier,
+        tierName: d.tier.charAt(0).toUpperCase() + d.tier.slice(1),
+        icon: d.icon, target: d.target, name: d.name, desc: d.desc,
+        cur: Math.min(v, d.target), unlocked: v >= d.target
+      };
+    });
+  }
+  function render() {
+    const body = $('#achievementsBody');
+    if (!body) return;
+    const items = list();
+    const unlocked = items.filter(a => a.unlocked).length;
+    body.innerHTML =
+      '<div class="card ach-summary"><div class="ach-summary-top"><span class="ach-summary-medal">' + medalSvg('gold', 'summary', false) + '</span>' +
+      '<div><p class="ach-summary-count num">' + unlocked + ' / ' + items.length + ' ' + esc(t('unlocked')) + '</p>' +
+      '<p class="note">' + esc(t('Earn medals as you play. Every achievement is tracked on this device.')) + '</p></div></div>' +
+      '<div class="track ach-summary-bar"><i style="width: ' + Math.round(unlocked / items.length * 100) + '%;"></i></div></div>' +
+      '<div class="ach-grid">' + items.map(a =>
+        '<div class="ach-card' + (a.unlocked ? ' unlocked' : ' locked') + '">' +
+        '<span class="ach-medal">' + medalSvg(a.tier, a.id, !a.unlocked) + '</span>' +
+        '<div class="ach-main"><div class="ach-top"><span class="ach-ico">' + a.icon(20) + '</span>' +
+        '<div><p class="ach-name">' + esc(t(a.name)) + '</p>' +
+        '<p class="ach-desc">' + esc(t(a.desc)) + '</p></div></div>' +
+        '<div class="ach-bar-row"><div class="track ach-bar"><i style="width: ' + Math.round(a.cur / a.target * 100) + '%;"></i></div>' +
+        '<span class="ach-prog num">' + a.cur + ' / ' + a.target + '</span></div>' +
+        '<p class="ach-tier">' + (a.unlocked ? esc(t(a.tierName)) + ' ' + esc(t('Medal')) : esc(t('Locked'))) + '</p></div>' +
+        (a.unlocked ? '<span class="ach-shine" aria-hidden="true"></span>' : '<span class="ach-lock" aria-hidden="true">' + Icons.lock(18) + '</span>') +
+        '</div>'
+      ).join('') + '</div>';
+  }
+  return { render: render, list: list, DEFS: DEFS, medalSvg: medalSvg };
 })();
 
 /* ---------------- Game data: pieces, themes, ranks, level math ----------------
@@ -3530,7 +3910,7 @@ const Home = (() => {
     const av = $('#homeAccountAvatar'), nm = $('#homeAccountName'), sub = $('#homeAccountSub');
     if (av && nm && sub) {
       const guest = Account.isGuest();
-      av.innerHTML = Avatars.svgFor((acc && acc.avatar) || 'fox');
+      av.innerHTML = Account.avatarHtml();
       nm.textContent = guest ? t('Guest') : acc.name;
       sub.textContent = guest ? t('Your progress is saved on this device.') : t('Signed in as') + ' ' + acc.contact;
     }
@@ -3571,6 +3951,8 @@ const Home = (() => {
 const Settings = (() => {
   const { $, t } = Core;
   function render() {
+    const setAv = $('#settingsAccountAvatar');
+    if (setAv) setAv.innerHTML = Account.avatarHtml();
     const themeSub = $('#settingsThemeSub');
     if (themeSub) {
       const acc = Account.get();
@@ -3933,6 +4315,7 @@ const App = (() => {
     if (Core.currentRoute() === 'levels') Levels.render();
     if (Core.currentRoute() === 'themes') Themes.render();
     if (Core.currentRoute() === 'account') Account.render();
+    if (Core.currentRoute() === 'achievements') Achievements.render();
     if (Core.currentRoute() === 'home') Home.render();
   }
   function init() {
